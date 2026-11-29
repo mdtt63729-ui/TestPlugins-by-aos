@@ -3,6 +3,6 @@
   "description": "xHamster provider for CloudStream",
   "manifestVersion": 1,
   "pluginLists": [
-    "https://raw.githubusercontent.com/<USER>/<REPO>/builds/plugins.json"
+    "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/plugins.json"
   ]
 }
