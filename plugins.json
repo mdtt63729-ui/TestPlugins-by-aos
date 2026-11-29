@@ -1,23 +1,23 @@
 [
     {
-        "iconUrl": "https://upload.wikimedia.org/wikipedia/commons/2/2f/Korduene_Logo.png",
-        "fileHash": "sha256-bf290f09cec5ae650bd265e540864410ce9257b76e62633b6475e2bb738f7149",
+        "iconUrl": "https://pbcdn.aoneroom.com/image/2026/01/27/d0afc52be1b6f93d5c9a70f9105f3a37.jpg",
+        "fileHash": "sha256-6b13bcca765e91e7f97a319187a8cfa91a9c7dbde8b29eb5a9e39478e1f46434",
         "apiVersion": 1,
         "repositoryUrl": "https://github.com/mdtt63729-ui/TestPlugins-by-aos",
-        "fileSize": 7367,
+        "fileSize": 42615,
         "status": 1,
         "language": "en",
         "authors": [
-            "Cloudburst",
-            "Luna712"
+            "Kai"
         ],
         "tvTypes": [
-            "Movie"
+            "Movie",
+            "TvSeries"
         ],
         "version": 1,
-        "internalName": "ExampleProvider",
-        "description": "Lorem ipsum",
-        "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/ExampleProvider.cs3",
-        "name": "ExampleProvider"
+        "internalName": "MovieBoxProvider",
+        "description": "MovieBox - movies & TV series (CloudStream 3 extension)",
+        "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/MovieBoxProvider.cs3",
+        "name": "MovieBoxProvider"
     }
 ]
