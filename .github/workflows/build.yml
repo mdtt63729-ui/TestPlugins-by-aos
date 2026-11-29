@@ -7,7 +7,6 @@ concurrency:
 
 on:
   workflow_dispatch:
-
   push:
     branches:
       - master
@@ -27,12 +26,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           path: src
-
-      - name: Checkout builds branch
-        uses: actions/checkout@v4
-        with:
-          ref: builds
-          path: builds
+          fetch-depth: 1
 
       - name: Setup JDK 17
         uses: actions/setup-java@v4
@@ -48,15 +42,60 @@ jobs:
           cd src
           chmod +x gradlew
           ./gradlew make makePluginsJson
-          cp **/build/*.cs3 "$GITHUB_WORKSPACE/builds/"
-          cp build/plugins.json "$GITHUB_WORKSPACE/builds/"
+
+      - name: Prepare builds branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+
+          for attempt in 1 2 3; do
+            if git -c protocol.version=1 clone \
+              --depth 1 \
+              --branch builds \
+              "https://github.com/${GITHUB_REPOSITORY}.git" builds; then
+              break
+            fi
+
+            rm -rf builds
+            echo "Clone attempt $attempt failed"
+
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+
+            sleep 5
+          done
+
+          git -C builds remote set-url origin \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+
+      - name: Copy build outputs
+        run: |
+          set -e
+
+          find src -type f -name '*.cs3' \
+            -path '*/build/*' \
+            -exec cp -t builds {} +
+
+          cp src/build/plugins.json builds/plugins.json
 
       - name: Push builds
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -e
           cd builds
+
           git config user.email "actions@github.com"
           git config user.name "GitHub Actions"
+
           git add -A
-          git diff --cached --quiet && exit 0
+
+          if git diff --cached --quiet; then
+            echo "No changes to publish"
+            exit 0
+          fi
+
           git commit -m "Build ${GITHUB_SHA}"
-          git push origin builds
+          git push origin HEAD:builds
