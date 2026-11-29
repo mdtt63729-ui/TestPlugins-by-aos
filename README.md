@@ -1,58 +1,65 @@
-**⚠️ This is currently under development, dont use it yet if you're not comfortable with constantly merging new changes**
+# MovieBox for CloudStream 3
 
-# `Cloudstream3 Plugin Repo Template`
+`moviebox cs3` — MovieBox provider (movies + TV series) for CloudStream 3.
+Ei folder ta repo `mdtt63729-ui/TestPlugins-by-aos` er **Moviebox** branch er
+full replacement. `ExampleProvider` bad diye sudhu `MovieBoxProvider` rakha hoyeche.
 
-Template for a [Cloudstream3](https://github.com/recloudstream) plugin repo
+## Ki ki ache
 
-**⚠️ Make sure you check "Include all branches" when using this template**
+```
+MovieBoxProvider/
+  build.gradle.kts
+  src/main/AndroidManifest.xml
+  src/main/kotlin/com/moviebox/MovieBoxPlugin.kt
+  src/main/kotlin/com/moviebox/MovieBoxProvider.kt
+build.gradle.kts
+settings.gradle.kts
+gradle.properties
+gradlew / gradlew.bat / gradle/wrapper/
+.github/workflows/build.yml
+repo.json
+```
 
- 
-## Getting started with writing your first plugin
+## Provider features
 
-This template includes 1 example plugin.
+- Home feed: `tab-operating` (Banner + Popular Series/Movie, K-Drama, C-Drama,
+  Anime, Nollywood, etc.)
+- Extra home rows: Trending (`tab/ranking-list`), Movies / TV Series
+  (`subject-api/list`)
+- Search: `subject-api/search`
+- Detail + seasons: `subject-api/get`, `subject-api/season-info`
+- Movie streams: `resourceDetectors[].downloadUrl` (direct MP4) and
+  `play-info/v2`
+- Series streams: web H5 player `/wefeed-h5api-bff/subject/play`
+  (mobile `play-info` series er jonno shudhu 23s bumper dey, tai bad)
+- Subtitles: `extCaptions` / `get-stream-captions`
+- Signed gateway: `x-client-token`, `x-tr-signature` (HMAC-MD5), anonymous
+  `x-user` token auto bootstrap
 
-1. Open the root build.gradle.kts, read the comments and replace all the placeholders
-2. Familiarize yourself with the project structure. Most files are commented
-3. Build or deploy your first plugin using:
-   - Windows: `.\gradlew.bat ExampleProvider:make` or `.\gradlew.bat ExampleProvider:deployWithAdb`
-   - Linux & Mac: `./gradlew ExampleProvider:make` or `./gradlew ExampleProvider:deployWithAdb`
+## Push / build korar niyom
 
+1. GitHub repo te `Moviebox` branch e ei folder er **shob file** replace koro
+   (`ExampleProvider` folder ta delete korte paro, dorkar nai).
+2. Commit + push to `Moviebox`.
+3. GitHub Actions nijei build korbe:
+   - `./gradlew make makePluginsJson`
+   - `.cs3` + `plugins.json` `builds` branch e push korbe.
+4. CloudStream app e repo add koro:
+   `https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/plugins.json`
+   (ba `repo.json` link ta)
+5. Plugin install koro -> **MovieBox** provider pabe.
 
-## Granting All Files Access on Newer Android Devices
+Local build (optional):
 
-For local plugin testing, you need to grant the app "All Files Access" on newer Android devices (Android 11 and above). Here’s how to do it:
+```bash
+./gradlew MovieBoxProvider:make
+```
 
-### Using ADB
+## Note
 
-* `adb shell appops set --uid PACKAGE_NAME MANAGE_EXTERNAL_STORAGE allow`
-* Replace `PACKAGE_NAME` with the name of the package for the Cloudstream3 version you are using:
-   - debug: `com.lagradost.cloudstream3.prerelease.debug`
-   - prerelease: `com.lagradost.cloudstream3.prerelease`
-   - stable: `com.lagradost.cloudstream3`
-
-### Manually
-
-1. **Open Settings**: Go to your device’s Settings menu.
-
-2. **Navigate to Special Access**:
-   - Tap on "Apps & notifications" or "Apps".
-   - Select "Special app access" or "Special access".
-
-3. **Select All Files Access**:
-   - Tap on "All files access".
-   - It may be under the three vertical dots menu towards the top of the screen.
-
-4. **Grant Access to the App**: Find the app in the list and tap on it to toggle it, if it is not already enabled.
-
-6. **Restart the App**: Close and reopen the app to apply the changes.
-
-
-## License
-
-Everything in this repo is released into the public domain. You may use it however you want with no conditions whatsoever
-
-
-## Attribution
-
-This template as well as the gradle plugin and the whole plugin system is **heavily** based on [Aliucord](https://github.com/Aliucord).
-*Go use it, it's a great mobile discord client mod!*
+- MovieBox er mobile API anonymous token diye chole. Token expire hole provider
+  nijei `tab-operating` / `visitor-login` theke notun token ney.
+- `api6.aoneroom.com` block thakle `api.inmoviebox.com`, `api5`, `api4`,
+  `api4sg`, `api3` auto try kore.
+- Series er H5 host: `movie-box.co`, `moviebox.ph`, `movieboxhd.net` — je ta
+  reachable sei ta try kore.
