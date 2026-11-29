@@ -1,0 +1,8 @@
+{
+  "name": "AOS Plugins Repository",
+  "description": "Official AOS CloudStream Plugin Repository",
+  "manifestVersion": 1,
+  "pluginLists": [
+    "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/plugins.json"
+  ]
+}
