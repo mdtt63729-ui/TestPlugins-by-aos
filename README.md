@@ -1,7 +1,7 @@
 # MovieBox for CloudStream 3
 
 `moviebox cs3` — MovieBox provider (movies + TV series) for CloudStream 3.
-Ei folder ta repo `mdtt63729-ui/TestPlugins-by-aos` er **Moviebox** branch er
+Ei folder ta demo repo `mdtt63729-ui/TestPlugins-by-aos` er **Moviebox** branch er
 full replacement. `ExampleProvider` bad diye sudhu `MovieBoxProvider` rakha hoyeche.
 
 ## Ki ki ache

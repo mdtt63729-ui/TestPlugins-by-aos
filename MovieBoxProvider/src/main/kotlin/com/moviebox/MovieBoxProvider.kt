@@ -43,8 +43,8 @@ import javax.crypto.spec.SecretKeySpec
  *   canonical      = METHOD \n Accept \n Content-Type \n bodyLen \n ms \n md5(body) \n sortedPath?query
  * For a GET (no body) bodyLen and md5(body) are both empty strings.
  *
- * Anonymous token comes from the x-user response header of tab-operating
- * (visitor-login is used as a fallback).
+ * Anonymous token is fetched from visitor-login (x-client-info must contain a
+ * device_id); tab-operating can also return it in the x-user header.
  */
 class MovieBoxProvider : MainAPI() {
 
@@ -68,8 +68,15 @@ class MovieBoxProvider : MainAPI() {
 
         private const val SECRET_B64 = "NzZpUmwwN3MweFNOOWpxbUVXQXQ3OUVCSlp1bElRSXNWNjRGWnIyTw=="
         private const val JSON = "application/json"
-        private const val CLIENT_INFO =
-            "{\"package_name\":\"com.community.oneroom\",\"os\":\"android\",\"os_version\":\"14\"}"
+
+        // The gateway now requires a device id inside x-client-info; without it
+        // visitor-login answers "DeviceId is required".
+        private val DEVICE_ID: String = (1..32)
+            .map { "0123456789abcdef".random() }
+            .joinToString("")
+
+        private val CLIENT_INFO =
+            "{\"package_name\":\"com.community.oneroom\",\"os\":\"android\",\"os_version\":\"14\",\"device_id\":\"$DEVICE_ID\"}"
 
         @Volatile
         private var bearer: String? = null
@@ -135,25 +142,43 @@ class MovieBoxProvider : MainAPI() {
         }
     }
 
-    private suspend fun ensureToken() {
-        if (!bearer.isNullOrBlank()) return
-        // Bootstrap: tab-operating returns an anonymous token in x-user.
-        runCatching {
-            val ms = System.currentTimeMillis()
-            val path = "/wefeed-mobile-bff/tab-operating?host=api.inmoviebox.com&page=1&pageSize=1&tabId=1"
-            val response = app.get(mainUrl + path, headers = headersFor("GET", path, null, ms))
-            absorbToken(response.headers["x-user"])
-        }
-        if (bearer.isNullOrBlank()) {
-            runCatching {
-                val path = "/wefeed-mobile-bff/user-api/visitor-login"
+    private suspend fun ensureToken(force: Boolean = false) {
+        if (!force && !bearer.isNullOrBlank()) return
+        bearer = null
+
+        // visitor-login is the reliable bootstrap; the device id lives in
+        // x-client-info. Try every API host before giving up.
+        val loginPath = "/wefeed-mobile-bff/user-api/visitor-login"
+        for (host in HOSTS) {
+            val token = runCatching {
+                val ms = System.currentTimeMillis()
                 val response = app.post(
-                    mainUrl + path,
-                    headers = headersFor("POST", path, "{}", System.currentTimeMillis()),
+                    host + loginPath,
+                    headers = headersFor("POST", loginPath, "{}", ms, withAuth = false),
                     requestBody = "{}".toRequestBody(JSON.toMediaType()),
                 )
-                val root = JSONObject(response.body?.string() ?: "{}")
-                root.optJSONObject("data")?.optString("token")?.takeIf { it.isNotBlank() }?.let { bearer = it }
+                JSONObject(response.body?.string() ?: "{}")
+                    .optJSONObject("data")?.optString("token")
+            }.getOrNull()
+            if (!token.isNullOrBlank()) {
+                bearer = token
+                mainUrl = host
+                return
+            }
+        }
+
+        // Fallback: some gateway versions return a token in the x-user header.
+        val tabPath = "/wefeed-mobile-bff/tab-operating?host=api.inmoviebox.com&page=1&pageSize=1&tabId=1"
+        for (host in HOSTS) {
+            val xUser = runCatching {
+                val ms = System.currentTimeMillis()
+                val response = app.get(host + tabPath, headers = headersFor("GET", tabPath, null, ms, withAuth = false))
+                response.headers["x-user"]
+            }.getOrNull()
+            absorbToken(xUser)
+            if (!bearer.isNullOrBlank()) {
+                mainUrl = host
+                return
             }
         }
     }
@@ -181,35 +206,46 @@ class MovieBoxProvider : MainAPI() {
         var lastError: String? = null
 
         for (host in HOSTS) {
-            val ms = System.currentTimeMillis()
-            val headers = headersFor(method, pathWithQuery, body, ms, withAuth = !bootstrap)
-            val response = try {
-                if (method == "POST") {
-                    app.post(
-                        host + pathWithQuery,
-                        headers = headers,
-                        requestBody = (body ?: "").toRequestBody(JSON.toMediaType()),
-                    )
-                } else {
-                    app.get(host + pathWithQuery, headers = headers)
-                }
-            } catch (e: Exception) {
-                lastError = e.message
-                continue
-            }
-
-            absorbToken(response.headers["x-user"])
-
-            if (response.code == 200) {
-                mainUrl = host
-                return try {
-                    JSONObject(response.body?.string() ?: "{}")
+            var retried = false
+            while (true) {
+                val ms = System.currentTimeMillis()
+                val headers = headersFor(method, pathWithQuery, body, ms, withAuth = !bootstrap)
+                val response = try {
+                    if (method == "POST") {
+                        app.post(
+                            host + pathWithQuery,
+                            headers = headers,
+                            requestBody = (body ?: "").toRequestBody(JSON.toMediaType()),
+                        )
+                    } else {
+                        app.get(host + pathWithQuery, headers = headers)
+                    }
                 } catch (e: Exception) {
-                    JSONObject("{}")
+                    lastError = e.message
+                    break
                 }
+
+                absorbToken(response.headers["x-user"])
+
+                if (response.code == 200) {
+                    mainUrl = host
+                    return try {
+                        JSONObject(response.body?.string() ?: "{}")
+                    } catch (e: Exception) {
+                        JSONObject("{}")
+                    }
+                }
+
+                lastError = "HTTP ${response.code}"
+                // Expired / missing token: re-login once, then retry same host.
+                if (!bootstrap && !retried && response.code in listOf(401, 403, 407, 441)) {
+                    retried = true
+                    ensureToken(force = true)
+                    continue
+                }
+                if (response.code !in listOf(429, 500, 502, 503, 504)) break
+                break
             }
-            lastError = "HTTP ${response.code}"
-            if (response.code !in listOf(403, 407, 429, 500, 502, 503, 504)) break
         }
         throw Exception("MovieBox request failed: $lastError")
     }
@@ -257,7 +293,7 @@ class MovieBoxProvider : MainAPI() {
             "movies", "series" -> {
                 val channel = if (request.data == "series") "2" else "1"
                 val body = JSONObject()
-                    .put("page", page).put("perPage", 24).put("channelId", channel)
+                    .put("page", page).put("perPage", 20).put("channelId", channel)
                     .put("classify", "All").put("country", "All").put("year", "All")
                     .put("genre", "All").put("sort", "Latest")
                     .toString()
@@ -294,7 +330,7 @@ class MovieBoxProvider : MainAPI() {
     }
 
     override suspend fun search(query: String): List<SearchResponse> {
-        val body = JSONObject().put("keyword", query).put("page", 1).put("perPage", 24).toString()
+        val body = JSONObject().put("keyword", query).put("page", 1).put("perPage", 20).toString()
         val data = dataOf("/wefeed-mobile-bff/subject-api/search", "POST", body) ?: return emptyList()
         return data.arr("items").mapNotNull { it.toSearchResponse() }
     }
