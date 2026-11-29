@@ -22,10 +22,13 @@ repo.json
 
 ## Provider features
 
-- Home feed: `tab-operating` (Banner + Popular Series/Movie, K-Drama, C-Drama,
-  Anime, Nollywood, etc.)
-- Extra home rows: Trending (`tab/ranking-list`), Movies / TV Series
-  (`subject-api/list`)
+- India-first: primary host `api.inmoviebox.com`, `region=IN`, timezone
+  `Asia/Kolkata`
+- Home: `tab-operating` Movie tab (`tabId=2` — Banner, Box Office, Fan
+  Favorites, etc.)
+- Extra rows: Indian Movies, Indian TV Series, Indian Trending
+  (`subject-api/list`, `country=India`), global Trending (`tab/ranking-list`),
+  Movies / TV Series
 - Search: `subject-api/search`
 - Detail + seasons: `subject-api/get`, `subject-api/season-info`
 - Movie streams: `resourceDetectors[].downloadUrl` (direct MP4) and
@@ -59,7 +62,7 @@ Local build (optional):
 
 - MovieBox er mobile API anonymous token diye chole. Token expire hole provider
   nijei `tab-operating` / `visitor-login` theke notun token ney.
-- `api6.aoneroom.com` block thakle `api.inmoviebox.com`, `api5`, `api4`,
+- Primary host `api.inmoviebox.com` (India). Fail korle `api6`, `api5`, `api4`,
   `api4sg`, `api3` auto try kore.
 - Series er H5 host: `movie-box.co`, `moviebox.ph`, `movieboxhd.net` — je ta
   reachable sei ta try kore.

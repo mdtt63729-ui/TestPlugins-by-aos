@@ -49,9 +49,11 @@ import javax.crypto.spec.SecretKeySpec
 class MovieBoxProvider : MainAPI() {
 
     companion object {
+        // India-first: api.inmoviebox.com is the Indian gateway and is tried
+        // before the global hosts.
         private val HOSTS = listOf(
-            "https://api6.aoneroom.com",
             "https://api.inmoviebox.com",
+            "https://api6.aoneroom.com",
             "https://api5.aoneroom.com",
             "https://api4.aoneroom.com",
             "https://api4sg.aoneroom.com",
@@ -76,7 +78,8 @@ class MovieBoxProvider : MainAPI() {
             .joinToString("")
 
         private val CLIENT_INFO =
-            "{\"package_name\":\"com.community.oneroom\",\"os\":\"android\",\"os_version\":\"14\",\"device_id\":\"$DEVICE_ID\"}"
+            "{\"package_name\":\"com.community.oneroom\",\"os\":\"android\",\"os_version\":\"14\"," +
+                "\"device_id\":\"$DEVICE_ID\",\"region\":\"IN\",\"timezone\":\"Asia/Kolkata\"}"
 
         @Volatile
         private var bearer: String? = null
@@ -90,6 +93,9 @@ class MovieBoxProvider : MainAPI() {
     override val supportedTypes = setOf(TvType.Movie, TvType.TvSeries)
 
     override val mainPage = mainPageOf(
+        "indian_movies" to "Indian Movies",
+        "indian_series" to "Indian TV Series",
+        "indian_trending" to "Indian Trending",
         "tab" to "Home",
         "trending" to "Trending",
         "movies" to "Movies",
@@ -290,12 +296,14 @@ class MovieBoxProvider : MainAPI() {
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
         when (request.data) {
-            "movies", "series" -> {
-                val channel = if (request.data == "series") "2" else "1"
+            "movies", "series", "indian_movies", "indian_series", "indian_trending" -> {
+                val indian = request.data.startsWith("indian_")
+                val channel = if (request.data in listOf("series", "indian_series")) "2" else "1"
+                val sort = if (request.data == "indian_trending") "Trending" else "Latest"
                 val body = JSONObject()
                     .put("page", page).put("perPage", 20).put("channelId", channel)
-                    .put("classify", "All").put("country", "All").put("year", "All")
-                    .put("genre", "All").put("sort", "Latest")
+                    .put("classify", "All").put("country", if (indian) "India" else "All")
+                    .put("year", "All").put("genre", "All").put("sort", sort)
                     .toString()
                 val data = dataOf("/wefeed-mobile-bff/subject-api/list", "POST", body)
                 val items = data?.arr("items")?.mapNotNull { it.toSearchResponse() } ?: emptyList()
@@ -311,7 +319,7 @@ class MovieBoxProvider : MainAPI() {
             }
 
             else -> {
-                val data = dataOf("/wefeed-mobile-bff/tab-operating?host=api.inmoviebox.com&page=$page&pageSize=24&tabId=1")
+                val data = dataOf("/wefeed-mobile-bff/tab-operating?host=api.inmoviebox.com&page=$page&pageSize=24&tabId=2")
                 val rows = mutableListOf<HomePageList>()
                 val seen = mutableSetOf<String>()
                 data?.arr("items")?.forEach { item ->
@@ -323,6 +331,20 @@ class MovieBoxProvider : MainAPI() {
                     }
                     val list = subjects.mapNotNull { it.toSearchResponse() }
                     if (list.isNotEmpty()) rows += HomePageList(title, list)
+                }
+                // India-first: add curated Indian rows to the Home page.
+                listOf("Indian Movies" to "1", "Indian TV Series" to "2", "Indian Trending" to "1").forEach { (rowName, channel) ->
+                    if (seen.add(rowName)) {
+                        val sort = if (rowName == "Indian Trending") "Trending" else "Latest"
+                        val body = JSONObject()
+                            .put("page", page).put("perPage", 20).put("channelId", channel)
+                            .put("classify", "All").put("country", "India").put("year", "All")
+                            .put("genre", "All").put("sort", sort)
+                            .toString()
+                        val data = dataOf("/wefeed-mobile-bff/subject-api/list", "POST", body)
+                        val list = data?.arr("items")?.mapNotNull { it.toSearchResponse() } ?: emptyList()
+                        if (list.isNotEmpty()) rows += HomePageList(rowName, list)
+                    }
                 }
                 return newHomePageResponse(rows, page < 2)
             }
