@@ -8,6 +8,7 @@ import com.lagradost.cloudstream3.MainPageRequest
 import com.lagradost.cloudstream3.SearchResponse
 import com.lagradost.cloudstream3.SubtitleFile
 import com.lagradost.cloudstream3.TvType
+import com.lagradost.cloudstream3.network.CloudflareKiller
 import com.lagradost.cloudstream3.newHomePageResponse
 import com.lagradost.cloudstream3.newMovieLoadResponse
 import com.lagradost.cloudstream3.newMovieSearchResponse
@@ -21,10 +22,13 @@ import java.net.URLEncoder
 
 class XhCustom : MainAPI() {
     override var mainUrl = "https://xhamster.com"
-    override var name = "xH Custom"                    // >>> CHANGE
+    override var name = "xH Custom"
     override val hasMainPage = true
     override val hasQuickSearch = true
     override val supportedTypes = setOf(TvType.NSFW)
+
+    // FIX 1: Cloudflare বাইপাস
+    private val cf = CloudflareKiller()
 
     private val headers = mapOf(
         "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) " +
@@ -32,14 +36,12 @@ class XhCustom : MainAPI() {
         "Accept-Language" to "en-US,en;q=0.9"
     )
 
-    // >>> CHANGE — যেসব সেকশন চাও এখানে রাখো, বাকিগুলো লাইন ডিলিট করো।
-    // সাইটে ঢুকে URL গুলো একবার যাচাই করে নাও; 404 দিলে সরিয়ে দাও।
     private val sections = listOf(
-        "Newest"         to "/newest",
-        "Trending"       to "/trending",
-        "Best"           to "/best",
-        "Indian Newest"  to "/categories/indian/newest",
-        "Indian"         to "/categories/indian",
+        "Newest"          to "/newest",
+        "Trending"        to "/trending",
+        "Best"            to "/best",
+        "Indian Newest"   to "/categories/indian/newest",
+        "Indian"          to "/categories/indian",
         "Indian Trending" to "/categories/indian/trending"
     )
 
@@ -62,7 +64,7 @@ class XhCustom : MainAPI() {
 
         return newMovieSearchResponse(title.trim(), fixUrl(href), TvType.NSFW) {
             posterUrl = fixUrlNull(img)
-            quality = if (isHd) Qualities.HD720.value else Qualities.Highest.value
+            quality = if (isHd) Qualities.HD720.value else Qualities.FHD1080.value
         }
     }
 
@@ -72,9 +74,9 @@ class XhCustom : MainAPI() {
         val rows = sections.map { (title, path) ->
             val url = "$mainUrl$path?page=$page"
             val items = runCatching {
-                parse(app.get(url, headers = headers, referer = "$mainUrl/").text)
-                    .select("div.thumb-list__item")
-                    .mapNotNull { it.toItem() }
+                parse(
+                    app.get(url, headers = headers, referer = "$mainUrl/", interceptor = cf).text
+                ).select("div.thumb-list__item").mapNotNull { it.toItem() }
             }.getOrDefault(emptyList())
 
             HomePageList(title, items, isHorizontalImages = true)
@@ -84,15 +86,16 @@ class XhCustom : MainAPI() {
 
     override suspend fun search(query: String): List<SearchResponse> {
         val q = URLEncoder.encode(query, "UTF-8")
+        // FIX 3: সার্চ URL ফরম্যাট
         return runCatching {
-            parse(app.get("$mainUrl/search?q=$q", headers = headers, referer = "$mainUrl/").text)
-                .select("div.thumb-list__item")
-                .mapNotNull { it.toItem() }
+            parse(
+                app.get("$mainUrl/search/$q", headers = headers, referer = "$mainUrl/", interceptor = cf).text
+            ).select("div.thumb-list__item").mapNotNull { it.toItem() }
         }.getOrDefault(emptyList())
     }
 
     override suspend fun load(url: String): LoadResponse? {
-        val doc = parse(app.get(url, headers = headers, referer = "$mainUrl/").text)
+        val doc = parse(app.get(url, headers = headers, referer = "$mainUrl/", interceptor = cf).text)
 
         val title = doc.selectFirst("h1")?.text()?.trim()?.ifBlank { null } ?: return null
         val poster = doc.selectFirst("img[class*=entity-image], div[class*=entity-image] img")
@@ -115,14 +118,14 @@ class XhCustom : MainAPI() {
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
     ): Boolean {
-        val html = app.get(data, headers = headers, referer = "$mainUrl/").text
+        val html = app.get(data, headers = headers, referer = "$mainUrl/", interceptor = cf).text
         var found = false
 
         hlsRegex.findAll(html).forEach { m ->
+            // FIX 2: headers বাদ, শুধু referer
             callback.invoke(
                 newExtractorLink(name, "$name HLS", unescape(m.groupValues[1]), ExtractorLinkType.M3U8) {
                     referer = "$mainUrl/"
-                    headers = this@XhCustom.headers
                 }
             )
             found = true
@@ -132,7 +135,6 @@ class XhCustom : MainAPI() {
             callback.invoke(
                 newExtractorLink(name, "$name MP4", unescape(m.groupValues[1]), ExtractorLinkType.VIDEO) {
                     referer = "$mainUrl/"
-                    headers = this@XhCustom.headers
                 }
             )
             found = true
