@@ -278,7 +278,7 @@ class FilmyFlyProvider : MainAPI() {
         val type = if (folder.contains("Web Series", true) || isSeriesTitle(title))
             TvType.TvSeries else TvType.Movie
         return newMovieSearchResponse(title, "$MAIN/movie/$id/x.html", type) {
-            posterUrl = optString("poster").takeIf { it.startsWith("http") }
+            posterUrl = hiResPoster(optString("poster"))
             year = yearOf(title)
         }
     }
@@ -298,8 +298,7 @@ class FilmyFlyProvider : MainAPI() {
             val url = if (href.startsWith("http")) href else "$MAIN$href"
 
             newMovieSearchResponse(title, url, type) {
-                posterUrl = card.selectFirst("img.row-thumb")?.attr("src")
-                    ?.takeIf { it.startsWith("http") }
+                posterUrl = hiResPoster(card.selectFirst("img.row-thumb")?.attr("src"))
                 year = yearOf(title)
             }
         }
@@ -358,6 +357,16 @@ class FilmyFlyProvider : MainAPI() {
             if (all.isNotEmpty()) result.add(Part("Download", all))
         }
         return result
+    }
+
+    // The JSON API and the row cards hand out 60x65 thumbnails. The same image
+    // exists at 500x750 on the webp resizer, so swap only the size segment.
+    private fun hiResPoster(url: String?): String? {
+        if (url.isNullOrBlank() || !url.startsWith("http")) return null
+        return url.replace(
+            Regex("""/webp/\d+-\d+-\d+x-img\.iwebp\.store/"""),
+            "/webp/500-750-3x-img.iwebp.store/",
+        )
     }
 
     private fun isSeriesTitle(title: String): Boolean =
