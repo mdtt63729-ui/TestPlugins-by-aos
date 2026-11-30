@@ -1,12 +1,12 @@
 [
     {
-        "iconUrl": "https://pbcdn.aoneroom.com/image/2026/01/27/d0afc52be1b6f93d5c9a70f9105f3a37.jpg",
-        "fileHash": "sha256-df876193381f60f385a593b43c69189a25362fcc9130c941e7d5c5586d7bbcf7",
+        "iconUrl": "https://img.iwebp.store/images/afaa901b76bc48d57a346319423035dd384208.webp",
+        "fileHash": "sha256-9047f54644eddf17863606af8ad49054997451fc1ac6fd1197ef2eb8dec17f97",
         "apiVersion": 1,
         "repositoryUrl": "https://github.com/mdtt63729-ui/TestPlugins-by-aos",
-        "fileSize": 45217,
+        "fileSize": 25581,
         "status": 1,
-        "language": "en",
+        "language": "hi",
         "authors": [
             "Kai"
         ],
@@ -15,9 +15,9 @@
             "TvSeries"
         ],
         "version": 1,
-        "internalName": "MovieBoxProvider",
-        "description": "MovieBox - movies & TV series (CloudStream 3 extension)",
-        "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/MovieBoxProvider.cs3",
-        "name": "MovieBoxProvider"
+        "internalName": "FilmyFlyProvider",
+        "description": "FilmyFly - Bollywood, South, Hollywood movies & web series, direct ad-free links",
+        "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/FilmyFlyProvider.cs3",
+        "name": "FilmyFlyProvider"
     }
 ]
