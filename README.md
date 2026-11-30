@@ -1,58 +1,58 @@
-**⚠️ This is currently under development, dont use it yet if you're not comfortable with constantly merging new changes**
+# FilmyFly — CloudStream 3 extension
 
-# `Cloudstream3 Plugin Repo Template`
+Provider for `https://filmyfly.haus`. Movies and web series, with direct
+ad-free links.
 
-Template for a [Cloudstream3](https://github.com/recloudstream) plugin repo
+## What it does
 
-**⚠️ Make sure you check "Include all branches" when using this template**
+1. **Latest / categories** — reads the site's own JSON feed
+   (`webfind.filmyflydla.space`) for the Latest row, and scrapes the category
+   pages for the rest.
+2. **Search** — hits the same JSON API (`/search?q=`), so it works even when the
+   HTML search page is JS-only.
+3. **Detail** — title, poster, plot, year, genre, duration, cast.
+4. **Links** — resolves the `linkmake.in` shortener, walks each quality page on
+   `filesdl.in`, and returns the signed direct `r2.dev` `.mkv`/`.mp4` URL.
+   No ad-laden page is opened in the player. `/drive/` pages sit behind a
+   JS V-DDoS challenge and are skipped; the `/cloud/` pages carry the same files.
 
- 
-## Getting started with writing your first plugin
+## Project layout
 
-This template includes 1 example plugin.
+```
+build.gradle.kts                 shared build config
+settings.gradle.kts              auto-includes every provider folder
+FilmyFlyProvider/
+  build.gradle.kts               plugin metadata (name, language, icon)
+  src/main/AndroidManifest.xml
+  src/main/kotlin/com/filmyfly/
+    FilmyFlyPlugin.kt            @CloudstreamPlugin entry point
+    FilmyFlyProvider.kt          MainAPI implementation
+repo.json                        repository manifest for CloudStream
+.github/workflows/build.yml      CI: builds .cs3 + plugins.json
+```
 
-1. Open the root build.gradle.kts, read the comments and replace all the placeholders
-2. Familiarize yourself with the project structure. Most files are commented
-3. Build or deploy your first plugin using:
-   - Windows: `.\gradlew.bat ExampleProvider:make` or `.\gradlew.bat ExampleProvider:deployWithAdb`
-   - Linux & Mac: `./gradlew ExampleProvider:make` or `./gradlew ExampleProvider:deployWithAdb`
+## Build
 
+The `.cs3` is not built on the phone. This project is on the `filmyfly-cs3` branch. Push changes to that branch or
+run the **Build** workflow (`Actions → Build → Run workflow`). It publishes
+the compiled `.cs3` and `plugins.json` to the `builds` branch.
 
-## Granting All Files Access on Newer Android Devices
+Local build, if you ever want it:
 
-For local plugin testing, you need to grant the app "All Files Access" on newer Android devices (Android 11 and above). Here’s how to do it:
+```
+./gradlew make makePluginsJson
+```
 
-### Using ADB
+Output: `FilmyFlyProvider/build/*.cs3`.
 
-* `adb shell appops set --uid PACKAGE_NAME MANAGE_EXTERNAL_STORAGE allow`
-* Replace `PACKAGE_NAME` with the name of the package for the Cloudstream3 version you are using:
-   - debug: `com.lagradost.cloudstream3.prerelease.debug`
-   - prerelease: `com.lagradost.cloudstream3.prerelease`
-   - stable: `com.lagradost.cloudstream3`
+## Install
 
-### Manually
+Move the built `.cs3` to the phone and load it from CloudStream
+`Settings → Extensions → Install from local file`, or add this repo as a
+repository URL (edit `repo.json` with your own `builds/plugins.json` link).
 
-1. **Open Settings**: Go to your device’s Settings menu.
+## Site domains
 
-2. **Navigate to Special Access**:
-   - Tap on "Apps & notifications" or "Apps".
-   - Select "Special app access" or "Special access".
-
-3. **Select All Files Access**:
-   - Tap on "All files access".
-   - It may be under the three vertical dots menu towards the top of the screen.
-
-4. **Grant Access to the App**: Find the app in the list and tap on it to toggle it, if it is not already enabled.
-
-6. **Restart the App**: Close and reopen the app to apply the changes.
-
-
-## License
-
-Everything in this repo is released into the public domain. You may use it however you want with no conditions whatsoever
-
-
-## Attribution
-
-This template as well as the gradle plugin and the whole plugin system is **heavily** based on [Aliucord](https://github.com/Aliucord).
-*Go use it, it's a great mobile discord client mod!*
+`mainUrl` is pinned to `filmyfly.haus`. If the site rotates its domain, change
+`MAIN` in `FilmyFlyProvider.kt` and the `matches`/host entries used by the
+build, then rebuild.

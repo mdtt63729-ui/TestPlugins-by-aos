@@ -11,6 +11,7 @@ on:
     branches:
       - master
       - main
+      - filmyfly-cs3
     paths-ignore:
       - '*.md'
 
