@@ -13,7 +13,10 @@ buildscript {
 
     dependencies {
         classpath("com.android.tools.build:gradle:8.7.3")
-        classpath("com.github.recloudstream:gradle:-SNAPSHOT")
+        // Pinned JitPack build of recloudstream/gradle (master 32895aedb6).
+        // The old ":gradle:-SNAPSHOT" marker 404s whenever JitPack rebuilds the
+        // snapshot; this coordinate carries the plugin descriptor in the jar.
+        classpath("com.github.recloudstream.gradle:gradle:-32895aedb6-1")
         classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.0")
     }
 }
