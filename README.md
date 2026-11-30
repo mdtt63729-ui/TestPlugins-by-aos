@@ -33,9 +33,9 @@ repo.json                        repository manifest for CloudStream
 
 ## Build
 
-The `.cs3` is not built on the phone. This project is on the `filmyfly-cs3` branch. Push changes to that branch or
-run the **Build** workflow (`Actions → Build → Run workflow`). It publishes
-the compiled `.cs3` and `plugins.json` to the `builds` branch.
+The `.cs3` is not built on the phone. This project is on the `filmyfly-cs3` branch.
+Push changes to that branch or run the **Build** workflow (`Actions → Build → Run workflow`).
+It publishes the compiled `.cs3` and `plugins.json` to the `builds` branch.
 
 Local build, if you ever want it:
 
