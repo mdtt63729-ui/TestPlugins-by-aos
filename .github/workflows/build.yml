@@ -11,6 +11,7 @@ on:
     branches:
       - master
       - main
+      - filmyzilla-cs3
     paths-ignore:
       - '*.md'
 
@@ -43,7 +44,19 @@ jobs:
         run: |
           cd src
           chmod +x gradlew
-          ./gradlew make makePluginsJson
+          # JitPack sometimes 404s while it rebuilds a snapshot. Retry a few times.
+          for attempt in 1 2 3; do
+            echo "::group::Gradle attempt $attempt"
+            if ./gradlew --no-daemon make makePluginsJson; then
+              echo "::endgroup::"
+              exit 0
+            fi
+            echo "::endgroup::"
+            echo "Gradle attempt $attempt failed, retrying in 30s..."
+            sleep 30
+          done
+          echo "Gradle failed after 3 attempts"
+          exit 1
 
       - name: Prepare builds branch
         env:

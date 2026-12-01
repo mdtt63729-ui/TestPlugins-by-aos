@@ -13,8 +13,18 @@ buildscript {
 
     dependencies {
         classpath("com.android.tools.build:gradle:8.7.3")
-        classpath("com.github.recloudstream:gradle:-SNAPSHOT")
         classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.0")
+        // The CloudStream gradle plugin is vendored into libs/ so the build does
+        // not depend on JitPack snapshots (they 404 or carry mismatched
+        // metadata whenever JitPack rebuilds them).
+        classpath(
+            files(
+                "libs/cloudstream-gradle-plugin.jar",
+                "libs/asm-9.9.1.jar",
+                "libs/asm-tree-9.9.1.jar",
+                "libs/jadb-1.2.1.jar",
+            )
+        )
     }
 }
 
