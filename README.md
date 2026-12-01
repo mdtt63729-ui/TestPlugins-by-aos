@@ -1,8 +1,11 @@
 # MovieBox for CloudStream 3
 
-`moviebox cs3` — MovieBox provider (movies + TV series) for CloudStream 3.
+`moviebox cs3` — MovieBox India provider (movies + TV series) for CloudStream 3.
 Ei folder ta demo repo `mdtt63729-ui/TestPlugins-by-aos` er **Moviebox** branch er
-full replacement. `ExampleProvider` bad diye sudhu `MovieBoxProvider` rakha hoyeche.
+full replacement.
+
+API/signing/playback `CNCVerse/MovieBoxProviderIN.cs3` (v55) er sathe **exact
+same** — REA (artifact graph) + dex (jadx/baksmali) + live probe diye verified.
 
 ## Ki ki ache
 
@@ -20,39 +23,54 @@ gradlew / gradlew.bat / gradle/wrapper/
 repo.json
 ```
 
-## Provider features
+## Provider features (IN v55 API)
 
-- India-first: primary host `api.inmoviebox.com`, `region=IN`, timezone
-  `Asia/Kolkata`
-- Home: `tab-operating` Movie tab (`tabId=2` — Banner, Box Office, Fan
-  Favorites, etc.)
-- Extra rows: Indian Movies, Indian TV Series, Indian Trending
-  (`subject-api/list`, `country=India`), global Trending (`tab/ranking-list`),
-  Movies / TV Series
-- Search: `subject-api/search`
-- Detail + seasons: `subject-api/get`, `subject-api/season-info`
-- Movie streams: `resourceDetectors[].downloadUrl` (direct MP4) and
-  `play-info/v2`
-- Series streams: web H5 player `/wefeed-h5api-bff/subject/play`
-  (mobile `play-info` series er jonno shudhu 23s bumper dey, tai bad)
-- Subtitles: `extCaptions` / `get-stream-captions`
-- Signed gateway: `x-client-token`, `x-tr-signature` (HMAC-MD5), anonymous
-  `x-user` token auto bootstrap
+- Host: `api3.aoneroom.com`, `region=IN`, timezone `Asia/Calcutta`
+- Token: `GET apig.inmoviebox.com/wefeed-mobile-bff/tab/ranking-list`
+  → `x-user` header er `token` (1 hour cache, 401/403/407/441 e re-login)
+- Home: `GET tab-operating?page=1&tabId=0&version=`
+  (rows: `SUBJECTS_MOVIE`, `BANNER`, `CUSTOM`)
+- Search: `POST subject-api/search/v2`
+  body `{"page":1,"perPage":20,"keyword":"..."}` → `data.results[].subjects[]`
+- Detail: `GET subject-api/get?subjectId=`
+- Seasons: `GET subject-api/season-info?subjectId=`
+- Play (shudhu H5): `GET {detailUrl origin}/wefeed-h5api-bff/subject/play`
+  `?subjectId=&se=&ep=&detailPath=&streamSignType=1&supportCodecs[hevc]=1&supportCodecs[h264]=1`
+- Dubs: `GET movie-box.co/wefeed-h5api-bff/detail?detailPath=` →
+  `data.subject.dubs[]` (`subjectId` + `detailPath`)
+- Captions: `get-stream-captions?subjectId=&streamId=` and
+  `get-ext-captions?subjectId=&resourceId=&episode=0`
+- Native mobile fallback: `play-info/v2` → `play-info` (api3 → api6/api5/api4/api4sg),
+  phisher-style decoy filter (23s bumper / `/preview/` / known decoy id),
+  `Edge-Cache-Cookie` / `CloudFront-Policy` policy URL, `Cookie` header.
+  H5 fail korle ei pipeline try hoy.
+- Kono donation/popup nei — CNCVerse er `DonationManager.checkAndShow` ba similar
+  kichu include kora hoy nai.
+
+## Multiple quality / source
+
+Ek item e **Original + protita dub** er jonno play call hoy. Protita response er:
+
+- `data.dash[]` → `ExtractorLinkType.DASH` (ek manifest, vitore sob quality)
+- `data.hls[]` → `ExtractorLinkType.M3U8` (master playlist)
+- `data.streams[]` → `ExtractorLinkType.VIDEO` (alada MP4 file, alada quality)
+
+Protita link er quality `resolutions` string theke (2160/1440/1080/720/480/360/240)
+`getHighestQuality` er moto nea hoy, ar `signCookie` thakle `signHeaderKey`
+(default `X-MB-Token`) header hisebe pathano hoy.
 
 ## Push / build korar niyom
 
-1. GitHub repo te `Moviebox` branch e ei folder er **shob file** replace koro
-   (`ExampleProvider` folder ta delete korte paro, dorkar nai).
+1. GitHub repo te `Moviebox` branch e ei folder er **shob file** replace koro.
 2. Commit + push to `Moviebox`.
 3. GitHub Actions nijei build korbe:
    - `./gradlew make makePluginsJson`
    - `.cs3` + `plugins.json` `builds` branch e push korbe.
 4. CloudStream app e repo add koro:
    `https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/plugins.json`
-   (ba `repo.json` link ta)
 5. Plugin install koro -> **MovieBox** provider pabe.
 
-Local build (optional):
+Local build (optional, ekhane kora hoy nai):
 
 ```bash
 ./gradlew MovieBoxProvider:make
@@ -60,9 +78,7 @@ Local build (optional):
 
 ## Note
 
-- MovieBox er mobile API anonymous token diye chole. Token expire hole provider
-  nijei `tab-operating` / `visitor-login` theke notun token ney.
-- Primary host `api.inmoviebox.com` (India). Fail korle `api6`, `api5`, `api4`,
-  `api4sg`, `api3` auto try kore.
-- Series er H5 host: `movie-box.co`, `moviebox.ph`, `movieboxhd.net` — je ta
-  reachable sei ta try kore.
+- Token expire hole provider nijei ranking-list theke notun token ney.
+- `perPage` max 20.
+- Series/movie sob stream H5 `subject/play` theke ashe; kono `play-info`,
+  `resource/v2`, `sniff`, GSLB, torrent ba sports pipeline nei (IN v55 er moto).

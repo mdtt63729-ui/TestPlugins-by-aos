@@ -1,7 +1,7 @@
-version = 1
+version = 2
 
 cloudstream {
-    description = "MovieBox - movies & TV series (CloudStream 3 extension)"
+    description = "MovieBox India - movies & TV series (CNCVerse-style H5 API)"
     authors = listOf("Kai")
     status = 1
     tvTypes = listOf("Movie", "TvSeries")

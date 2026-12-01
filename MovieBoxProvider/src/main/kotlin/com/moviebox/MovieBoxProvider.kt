@@ -29,80 +29,101 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.URI
 import java.net.URLDecoder
 import java.security.MessageDigest
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * MovieBox (com.community.oneroom) provider.
+ * MovieBox India provider.
  *
- * All mobile BFF calls are signed:
+ * API/signing/playback are the same as the shipped MovieBoxProviderIN (v55):
+ *
+ *   token      GET  apig.inmoviebox.com/wefeed-mobile-bff/tab/ranking-list
+ *                   -> token from the x-user response header (cached 1h)
+ *   home       GET  api3.aoneroom.com/wefeed-mobile-bff/tab-operating
+ *   search     POST api3.aoneroom.com/wefeed-mobile-bff/subject-api/search/v2
+ *   detail     GET  api3.aoneroom.com/wefeed-mobile-bff/subject-api/get
+ *   seasons    GET  api3.aoneroom.com/wefeed-mobile-bff/subject-api/season-info
+ *   play       GET  {detailUrl origin}/wefeed-h5api-bff/subject/play
+ *   dubs       GET  https://movie-box.co/wefeed-h5api-bff/detail
+ *   captions   GET  .../subject-api/get-stream-captions
+ *                   .../subject-api/get-ext-captions
+ *
+ * Signed gateway:
  *   x-client-token = "<ms>,<md5(reverse(<ms>))>"
  *   x-tr-signature = "<ms>|2|<base64(hmac-md5(secret, canonical))>"
- *   canonical      = METHOD \n Accept \n Content-Type \n bodyLen \n ms \n md5(body) \n sortedPath?query
- * For a GET (no body) bodyLen and md5(body) are both empty strings.
- *
- * Anonymous token is fetched from visitor-login (x-client-info must contain a
- * device_id); tab-operating can also return it in the x-user header.
+ *   canonical      = METHOD \n accept \n content-type \n bodyLen \n ms \n md5(body) \n sortedPath?query
+ *   GET has an empty bodyLen and an empty body md5.
  */
 class MovieBoxProvider : MainAPI() {
 
     companion object {
-        // India-first: api.inmoviebox.com is the Indian gateway and is tried
-        // before the global hosts.
-        private val HOSTS = listOf(
-            "https://api.inmoviebox.com",
+        private const val API = "https://api3.aoneroom.com"
+
+        // Native mobile pipeline hosts (play-info / resource). api3 first.
+        private val API_HOSTS = listOf(
+            API,
             "https://api6.aoneroom.com",
             "https://api5.aoneroom.com",
             "https://api4.aoneroom.com",
             "https://api4sg.aoneroom.com",
-            "https://api3.aoneroom.com",
         )
 
-        // Web/H5 player hosts. Used for real episode streams; the mobile
-        // play-info endpoint only returns a short bumper for series.
-        private val WEB_HOSTS = listOf(
-            "https://movie-box.co",
-            "https://moviebox.ph",
-            "https://movieboxhd.net",
-        )
-
+        private val PLAY_INFO_PATHS = listOf("play-info/v2", "play-info")
+        private const val TOKEN_URL =
+            "https://apig.inmoviebox.com/wefeed-mobile-bff/tab/ranking-list?tabId=0&categoryType=4516404531735022304&page=1&perPage=1"
+        private const val WEB_DETAIL = "https://movie-box.co/wefeed-h5api-bff/detail?detailPath="
         private const val SECRET_B64 = "NzZpUmwwN3MweFNOOWpxbUVXQXQ3OUVCSlp1bElRSXNWNjRGWnIyTw=="
         private const val JSON = "application/json"
 
-        // The gateway now requires a device id inside x-client-info; without it
-        // visitor-login answers "DeviceId is required".
-        private val DEVICE_ID: String = (1..32)
-            .map { "0123456789abcdef".random() }
-            .joinToString("")
+        private const val UA_APP =
+            "com.community.mbox.in/50020126 (Linux; U; Android 14; en_IN; Pixel 8; Build/UD1A.230803.041; Cronet/145.0.7582.0)"
+        private const val UA_WEB =
+            "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Mobile Safari/537.36"
+        private const val UA_DESKTOP =
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36"
 
-        private val CLIENT_INFO =
-            "{\"package_name\":\"com.community.oneroom\",\"os\":\"android\",\"os_version\":\"14\"," +
-                "\"device_id\":\"$DEVICE_ID\",\"region\":\"IN\",\"timezone\":\"Asia/Kolkata\"}"
+        private val CLIENT_INFO = JSONObject()
+            .put("package_name", "com.community.mbox.in")
+            .put("version_name", "4.0.02.0831.03")
+            .put("version_code", 50020126)
+            .put("os", "android")
+            .put("os_version", "14")
+            .put("install_ch", "official")
+            .put("device_id", "7f3c9a2b5d8e4f10a6c1b9d2e3f40758")
+            .put("install_store", "official")
+            .put("gaid", "1b2212c1-dadf-43c3-a0c8-bd6ce48ae22d")
+            .put("brand", "Google")
+            .put("model", "Pixel 8")
+            .put("system_language", "en")
+            .put("net", "NETWORK_WIFI")
+            .put("region", "IN")
+            .put("timezone", "Asia/Calcutta")
+            .put("sp_code", "")
+            .toString()
+
+        private const val WEB_CLIENT_INFO = "{\"timezone\":\"Asia/Calcutta\"}"
 
         @Volatile
-        private var bearer: String? = null
+        private var guestToken: String? = null
+        @Volatile
+        private var tokenAt: Long = 0L
     }
 
     override var name = "MovieBox"
-    override var mainUrl = HOSTS[0]
+    override var mainUrl = API
     override var lang = "en"
     override val hasMainPage = true
     override val hasDownloadSupport = true
     override val supportedTypes = setOf(TvType.Movie, TvType.TvSeries)
 
     override val mainPage = mainPageOf(
-        "indian_movies" to "Indian Movies",
-        "indian_series" to "Indian TV Series",
-        "indian_trending" to "Indian Trending",
-        "tab" to "Home",
-        "trending" to "Trending",
-        "movies" to "Movies",
-        "series" to "TV Series",
+        "home" to "Home",
     )
 
-    // ------------------------------------------------------------- signing
+    // --------------------------------------------------------------- signing
 
     private fun md5Hex(input: ByteArray): String =
         MessageDigest.getInstance("MD5").digest(input).joinToString("") { "%02x".format(it) }
@@ -124,140 +145,129 @@ class MovieBoxProvider : MainAPI() {
         return base + "?" + parts.joinToString("&")
     }
 
-    private fun signature(method: String, pathWithQuery: String, body: String?, ms: Long): String {
+    private fun signature(
+        method: String,
+        accept: String,
+        contentType: String,
+        pathWithQuery: String,
+        body: String?,
+        ms: Long,
+    ): String {
         val bodyBytes = body?.toByteArray(Charsets.UTF_8)
+        // The app hashes at most the first 100 KB of the body.
+        val hashed = bodyBytes?.let { if (it.size > 102400) it.copyOf(102400) else it }
         val canonical = listOf(
             method.uppercase(),
-            JSON,
-            JSON,
+            accept,
+            contentType,
             bodyBytes?.size?.toString() ?: "",
             ms.toString(),
-            bodyBytes?.let { md5Hex(it) } ?: "",
+            hashed?.let { md5Hex(it) } ?: "",
             canonicalPath(pathWithQuery),
         ).joinToString("\n")
         val mac = Mac.getInstance("HmacMD5")
         mac.init(SecretKeySpec(secret(), "HmacMD5"))
-        return "$ms|2|" + Base64.encodeToString(mac.doFinal(canonical.toByteArray(Charsets.UTF_8)), Base64.NO_WRAP)
+        return "$ms|2|" + Base64.encodeToString(
+            mac.doFinal(canonical.toByteArray(Charsets.UTF_8)),
+            Base64.NO_WRAP,
+        )
     }
 
     private fun absorbToken(header: String?) {
         if (header.isNullOrBlank()) return
-        try {
-            JSONObject(header).optString("token").takeIf { it.isNotBlank() }?.let { bearer = it }
-        } catch (_: Exception) {
-        }
-    }
-
-    private suspend fun ensureToken(force: Boolean = false) {
-        if (!force && !bearer.isNullOrBlank()) return
-        bearer = null
-
-        // visitor-login is the reliable bootstrap; the device id lives in
-        // x-client-info. Try every API host before giving up.
-        val loginPath = "/wefeed-mobile-bff/user-api/visitor-login"
-        for (host in HOSTS) {
-            val token = runCatching {
-                val ms = System.currentTimeMillis()
-                val response = app.post(
-                    host + loginPath,
-                    headers = headersFor("POST", loginPath, "{}", ms, withAuth = false),
-                    requestBody = "{}".toRequestBody(JSON.toMediaType()),
-                )
-                JSONObject(response.body?.string() ?: "{}")
-                    .optJSONObject("data")?.optString("token")
-            }.getOrNull()
-            if (!token.isNullOrBlank()) {
-                bearer = token
-                mainUrl = host
-                return
-            }
-        }
-
-        // Fallback: some gateway versions return a token in the x-user header.
-        val tabPath = "/wefeed-mobile-bff/tab-operating?host=api.inmoviebox.com&page=1&pageSize=1&tabId=1"
-        for (host in HOSTS) {
-            val xUser = runCatching {
-                val ms = System.currentTimeMillis()
-                val response = app.get(host + tabPath, headers = headersFor("GET", tabPath, null, ms, withAuth = false))
-                response.headers["x-user"]
-            }.getOrNull()
-            absorbToken(xUser)
-            if (!bearer.isNullOrBlank()) {
-                mainUrl = host
-                return
+        runCatching {
+            JSONObject(header).optString("token").takeIf { it.isNotBlank() }?.let {
+                guestToken = it
+                tokenAt = System.currentTimeMillis()
             }
         }
     }
 
-    private fun headersFor(method: String, pathWithQuery: String, body: String?, ms: Long, withAuth: Boolean = true): Map<String, String> {
-        val headers = mutableMapOf(
-            "Accept" to JSON,
-            "Content-Type" to JSON,
-            "x-client-token" to "$ms,${md5Hex(ms.toString().reversed().toByteArray())}",
-            "x-tr-signature" to signature(method, pathWithQuery, body, ms),
-            "x-client-info" to CLIENT_INFO,
-            "x-forwarded-for" to "unknown",
-        )
-        if (withAuth) bearer?.takeIf { it.isNotBlank() }?.let { headers["Authorization"] = "Bearer $it" }
-        return headers
-    }
-
-    private suspend fun request(
+    private fun appHeaders(
+        method: String,
+        accept: String,
+        contentType: String,
         pathWithQuery: String,
-        method: String = "GET",
-        body: String? = null,
-        bootstrap: Boolean = false,
-    ): JSONObject {
-        if (!bootstrap) ensureToken()
-        var lastError: String? = null
-
-        for (host in HOSTS) {
-            var retried = false
-            while (true) {
-                val ms = System.currentTimeMillis()
-                val headers = headersFor(method, pathWithQuery, body, ms, withAuth = !bootstrap)
-                val response = try {
-                    if (method == "POST") {
-                        app.post(
-                            host + pathWithQuery,
-                            headers = headers,
-                            requestBody = (body ?: "").toRequestBody(JSON.toMediaType()),
-                        )
-                    } else {
-                        app.get(host + pathWithQuery, headers = headers)
-                    }
-                } catch (e: Exception) {
-                    lastError = e.message
-                    break
-                }
-
-                absorbToken(response.headers["x-user"])
-
-                if (response.code == 200) {
-                    mainUrl = host
-                    return try {
-                        JSONObject(response.body?.string() ?: "{}")
-                    } catch (e: Exception) {
-                        JSONObject("{}")
-                    }
-                }
-
-                lastError = "HTTP ${response.code}"
-                // Expired / missing token: re-login once, then retry same host.
-                if (!bootstrap && !retried && response.code in listOf(401, 403, 407, 441)) {
-                    retried = true
-                    ensureToken(force = true)
-                    continue
-                }
-                if (response.code !in listOf(429, 500, 502, 503, 504)) break
-                break
-            }
-        }
-        throw Exception("MovieBox request failed: $lastError")
+        body: String?,
+        ms: Long,
+        token: String?,
+    ): Map<String, String> = buildMap {
+        put("user-agent", UA_APP)
+        put("accept", accept)
+        put("content-type", contentType)
+        put("connection", "keep-alive")
+        put("x-client-token", "$ms,${md5Hex(ms.toString().reversed().toByteArray())}")
+        put("x-tr-signature", signature(method, accept, contentType, pathWithQuery, body, ms))
+        put("x-client-info", CLIENT_INFO)
+        put("x-client-status", "0")
+        put("x-play-mode", "2")
+        if (!token.isNullOrBlank()) put("Authorization", "Bearer $token")
     }
 
-    private suspend fun dataOf(pathWithQuery: String, method: String = "GET", body: String? = null): JSONObject? =
-        runCatching { request(pathWithQuery, method, body).optJSONObject("data") }.getOrNull()
+    private suspend fun ensureToken(force: Boolean = false): String? {
+        val now = System.currentTimeMillis()
+        if (!force) {
+            guestToken?.takeIf { it.isNotBlank() && now - tokenAt < 3_600_000L }?.let { return it }
+        }
+        val ms = System.currentTimeMillis()
+        val response = runCatching {
+            app.get(
+                TOKEN_URL,
+                headers = appHeaders("GET", JSON, JSON, TOKEN_URL.substringAfter("inmoviebox.com"), null, ms, null),
+            )
+        }.getOrNull() ?: return guestToken
+        absorbToken(response.headers["x-user"])
+        return guestToken
+    }
+
+    private suspend fun apiGet(pathWithQuery: String, allowRetry: Boolean = true): JSONObject? =
+        apiGetAt(API, pathWithQuery, allowRetry)
+
+    private suspend fun apiGetAt(
+        host: String,
+        pathWithQuery: String,
+        allowRetry: Boolean = true,
+    ): JSONObject? {
+        val token = ensureToken()
+        val ms = System.currentTimeMillis()
+        val response = runCatching {
+            app.get(host + pathWithQuery, headers = appHeaders("GET", JSON, JSON, pathWithQuery, null, ms, token))
+        }.getOrNull() ?: return null
+        absorbToken(response.headers["x-user"])
+        if (response.code == 200) {
+            return runCatching { JSONObject(response.body?.string() ?: "{}") }.getOrNull()
+        }
+        if (allowRetry && response.code in listOf(401, 403, 407, 441)) {
+            ensureToken(force = true)
+            return apiGetAt(host, pathWithQuery, allowRetry = false)
+        }
+        return null
+    }
+
+    private suspend fun apiPost(pathWithQuery: String, body: String, allowRetry: Boolean = true): JSONObject? {
+        val token = ensureToken()
+        val contentType = "application/json; charset=utf-8"
+        val ms = System.currentTimeMillis()
+        val response = runCatching {
+            app.post(
+                API + pathWithQuery,
+                headers = appHeaders("POST", JSON, contentType, pathWithQuery, body, ms, token),
+                requestBody = body.toRequestBody(contentType.toMediaType()),
+            )
+        }.getOrNull() ?: return null
+        absorbToken(response.headers["x-user"])
+        if (response.code == 200) {
+            return runCatching { JSONObject(response.body?.string() ?: "{}") }.getOrNull()
+        }
+        if (allowRetry && response.code in listOf(401, 403, 407, 441)) {
+            ensureToken(force = true)
+            return apiPost(pathWithQuery, body, allowRetry = false)
+        }
+        return null
+    }
+
+    private suspend fun dataOf(pathWithQuery: String): JSONObject? =
+        apiGet(pathWithQuery)?.optJSONObject("data")
 
     // --------------------------------------------------------------- helpers
 
@@ -268,20 +278,18 @@ class MovieBoxProvider : MainAPI() {
         optJSONArray(name)?.objects() ?: emptyList()
 
     private fun JSONObject.subjectType(): TvType =
-        if (optInt("subjectType", 1) in listOf(2, 4, 7)) TvType.TvSeries else TvType.Movie
+        if (optInt("subjectType", 1) == 2) TvType.TvSeries else TvType.Movie
 
     private fun JSONObject.toSearchResponse(): SearchResponse? {
         val id = optString("subjectId").takeIf { it.isNotBlank() } ?: return null
         val title = optString("title").ifBlank { optString("name") }.trim().takeIf { it.isNotBlank() } ?: return null
         val type = subjectType()
         val poster = optJSONObject("cover")?.optString("url")?.takeIf { it.startsWith("http") }
-        return newMovieSearchResponse(title, "$id|0|0", type) {
+        return newMovieSearchResponse(title, id, type) {
             posterUrl = poster
-            year = optString("releaseDate").take(4).toIntOrNull()
+            score = optString("imdbRatingValue").toDoubleOrNull()?.let { Score.from10(it) }
         }
     }
-
-    private fun JSONObject.year(): Int? = optString("releaseDate").take(4).toIntOrNull()
 
     private fun parseDuration(value: String): Int? {
         if (value.isBlank()) return null
@@ -295,93 +303,71 @@ class MovieBoxProvider : MainAPI() {
     // ---------------------------------------------------------------- pages
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
-        when (request.data) {
-            "movies", "series", "indian_movies", "indian_series", "indian_trending" -> {
-                val indian = request.data.startsWith("indian_")
-                val channel = if (request.data in listOf("series", "indian_series")) "2" else "1"
-                val sort = if (request.data == "indian_trending") "Trending" else "Latest"
-                val body = JSONObject()
-                    .put("page", page).put("perPage", 20).put("channelId", channel)
-                    .put("classify", "All").put("country", if (indian) "India" else "All")
-                    .put("year", "All").put("genre", "All").put("sort", sort)
-                    .toString()
-                val data = dataOf("/wefeed-mobile-bff/subject-api/list", "POST", body)
-                val items = data?.arr("items")?.mapNotNull { it.toSearchResponse() } ?: emptyList()
-                val hasNext = data?.optJSONObject("pager")?.optBoolean("hasMore", false) ?: false
-                return newHomePageResponse(listOf(HomePageList(request.name, items)), hasNext)
-            }
+        val data = dataOf("/wefeed-mobile-bff/tab-operating?page=1&tabId=0&version=")
+        val rows = mutableListOf<HomePageList>()
 
-            "trending" -> {
-                val data = dataOf("/wefeed-mobile-bff/tab/ranking-list?tabId=0&categoryType=62133389738001440&page=$page&perPage=20")
-                val items = data?.arr("subjects")?.mapNotNull { it.toSearchResponse() } ?: emptyList()
-                val hasNext = data?.optJSONObject("pager")?.optBoolean("hasMore", false) ?: false
-                return newHomePageResponse(listOf(HomePageList(request.name, items)), hasNext)
+        data?.arr("items")?.forEach { section ->
+            var title = section.optString("title").trim().ifBlank { "More" }
+            if (title.equals("banner", ignoreCase = true)) title = "🔥Top Picks"
+            val subjects = when (section.optString("type")) {
+                "SUBJECTS_MOVIE" -> section.arr("subjects")
+                "BANNER" -> section.optJSONObject("banner")?.arr("banners")
+                    ?.mapNotNull { it.optJSONObject("subject") } ?: emptyList()
+                "CUSTOM" -> section.optJSONObject("customData")?.arr("items")
+                    ?.mapNotNull { it.optJSONObject("subject") } ?: emptyList()
+                else -> emptyList()
             }
-
-            else -> {
-                val data = dataOf("/wefeed-mobile-bff/tab-operating?host=api.inmoviebox.com&page=$page&pageSize=24&tabId=2")
-                val rows = mutableListOf<HomePageList>()
-                val seen = mutableSetOf<String>()
-                data?.arr("items")?.forEach { item ->
-                    val title = item.optString("title").trim().ifBlank { "More" }
-                    if (!seen.add(title)) return@forEach
-                    val subjects = item.arr("subjects").ifEmpty {
-                        item.optJSONObject("banner")?.arr("banners")
-                            ?.mapNotNull { it.optJSONObject("subject") } ?: emptyList()
-                    }
-                    val list = subjects.mapNotNull { it.toSearchResponse() }
-                    if (list.isNotEmpty()) rows += HomePageList(title, list)
-                }
-                // India-first: add curated Indian rows to the Home page.
-                listOf("Indian Movies" to "1", "Indian TV Series" to "2", "Indian Trending" to "1").forEach { (rowName, channel) ->
-                    if (seen.add(rowName)) {
-                        val sort = if (rowName == "Indian Trending") "Trending" else "Latest"
-                        val body = JSONObject()
-                            .put("page", page).put("perPage", 20).put("channelId", channel)
-                            .put("classify", "All").put("country", "India").put("year", "All")
-                            .put("genre", "All").put("sort", sort)
-                            .toString()
-                        val data = dataOf("/wefeed-mobile-bff/subject-api/list", "POST", body)
-                        val list = data?.arr("items")?.mapNotNull { it.toSearchResponse() } ?: emptyList()
-                        if (list.isNotEmpty()) rows += HomePageList(rowName, list)
-                    }
-                }
-                return newHomePageResponse(rows, page < 2)
-            }
+            val list = subjects.mapNotNull { it.toSearchResponse() }
+            if (list.isNotEmpty()) rows += HomePageList(title, list)
         }
+        return newHomePageResponse(rows, false)
     }
 
     override suspend fun search(query: String): List<SearchResponse> {
-        val body = JSONObject().put("keyword", query).put("page", 1).put("perPage", 20).toString()
-        val data = dataOf("/wefeed-mobile-bff/subject-api/search", "POST", body) ?: return emptyList()
-        return data.arr("items").mapNotNull { it.toSearchResponse() }
+        return searchPage(query, 1)
+    }
+
+    private suspend fun searchPage(query: String, page: Int): List<SearchResponse> {
+        val body = JSONObject()
+            .put("page", page)
+            .put("perPage", 20)
+            .put("keyword", query)
+            .toString()
+        val data = apiPost("/wefeed-mobile-bff/subject-api/search/v2", body)?.optJSONObject("data")
+            ?: return emptyList()
+        val subjects = data.optJSONArray("results")?.objects()
+            ?.flatMap { it.arr("subjects") }
+            ?: data.arr("items")
+        return subjects.mapNotNull { it.toSearchResponse() }
     }
 
     // ----------------------------------------------------------------- load
 
     override suspend fun load(url: String): LoadResponse? {
         val id = Regex("""\d{10,}""").find(url)?.value ?: url.substringBefore("|")
-        val root = runCatching { request("/wefeed-mobile-bff/subject-api/get?subjectId=$id&host=api6.aoneroom.com") }.getOrNull()
-            ?: return null
-        val data = root.optJSONObject("data") ?: root.optJSONObject("subject") ?: return null
-        val title = data.optString("title").ifBlank { data.optString("name") }.trim().ifBlank { return null }
+        val data = dataOf("/wefeed-mobile-bff/subject-api/get?subjectId=$id") ?: return null
+        val title = data.optString("title").ifBlank { data.optString("name") }.trim()
+            .ifBlank { return null }
         val isSeries = data.subjectType() == TvType.TvSeries
 
         val poster = data.optJSONObject("cover")?.optString("url")?.takeIf { it.startsWith("http") }
         val plot = data.optString("description").takeIf { it.isNotBlank() }
-        val year = data.year()
+        val year = data.optString("releaseDate").take(4).toIntOrNull()
         val tags = data.optString("genre").split(",").map { it.trim() }.filter { it.isNotEmpty() }
         val score = data.optString("imdbRatingValue").toDoubleOrNull()?.let { Score.from10(it) }
         val actors = data.arr("staffList")
             .filter { it.optInt("staffType") == 1 }
             .mapNotNull { staff ->
                 val person = staff.optString("name").takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                ActorData(Actor(person, staff.optString("avatarUrl").takeIf { it.startsWith("http") }), roleString = staff.optString("character"))
+                ActorData(
+                    Actor(person, staff.optString("avatarUrl").takeIf { it.startsWith("http") }),
+                    roleString = staff.optString("character"),
+                )
             }
             .distinctBy { it.actor.name }
 
         if (!isSeries) {
-            return newMovieLoadResponse(title, "$id|0|0", TvType.Movie, "$id|0|0") {
+            return newMovieLoadResponse(title, id, TvType.Movie, id) {
                 this.posterUrl = poster
                 this.plot = plot
                 this.year = year
@@ -392,33 +378,21 @@ class MovieBoxProvider : MainAPI() {
             }
         }
 
-        // Season info for the original audio, with dub ids as a fallback.
-        val subjectIds = mutableListOf(id)
-        data.arr("dubs").forEach { dub ->
-            val sid = dub.optString("subjectId")
-            if (sid.isNotBlank() && sid !in subjectIds) subjectIds += sid
-        }
-
         val episodes = mutableListOf<Episode>()
-        val seen = mutableSetOf<String>()
-        for (sid in subjectIds) {
-            val seasons = dataOf("/wefeed-mobile-bff/subject-api/season-info?subjectId=$sid")?.arr("seasons")
-                ?: continue
-            if (seasons.isEmpty()) continue
-            for (season in seasons) {
-                val se = season.optInt("se", 1)
-                val maxEp = season.optInt("maxEp", 0)
-                for (ep in 1..maxEp) {
-                    val key = "$sid|$se|$ep"
-                    if (!seen.add(key)) continue
-                    episodes += newEpisode(key) {
-                        this.season = se
-                        this.episode = ep
-                        this.name = "S$se E$ep"
-                    }
+        val seasons = dataOf("/wefeed-mobile-bff/subject-api/season-info?subjectId=$id")?.arr("seasons")
+            ?: emptyList()
+        val wantedSeason = data.optInt("seNum", 0)
+        seasons.forEach { season ->
+            val se = season.optInt("se", 1)
+            if (wantedSeason > 0 && se != wantedSeason) return@forEach
+            val maxEp = season.optInt("maxEp", 0)
+            for (ep in 1..maxEp) {
+                episodes += newEpisode("$id|$se|$ep") {
+                    this.season = se
+                    this.episode = ep
+                    this.name = "S${se}E$ep"
                 }
             }
-            if (episodes.isNotEmpty()) break
         }
 
         if (episodes.isEmpty()) {
@@ -434,7 +408,7 @@ class MovieBoxProvider : MainAPI() {
             }
         }
 
-        return newTvSeriesLoadResponse(title, "$id|0|0", TvType.TvSeries, episodes) {
+        return newTvSeriesLoadResponse(title, id, TvType.TvSeries, episodes) {
             this.posterUrl = poster
             this.plot = plot
             this.year = year
@@ -444,82 +418,222 @@ class MovieBoxProvider : MainAPI() {
         }
     }
 
-    // ------------------------------------------------------------ loadLinks
+    // ------------------------------------------------------------ playback
 
-    private fun isPlayable(url: String): Boolean {
+    private data class Audio(val subjectId: String, val label: String, val detailPath: String)
+
+    private fun JSONObject.quality(): Int {
+        val resolutions = optString("resolutions")
+        for (q in listOf("2160", "1440", "1080", "720", "480", "360", "240")) {
+            if (resolutions.contains(q)) return q.toInt()
+        }
+        return 0
+    }
+
+    private fun linkType(format: String, url: String): ExtractorLinkType = when {
+        format.equals("DASH", true) || url.contains(".mpd") -> ExtractorLinkType.DASH
+        format.equals("HLS", true) || url.contains(".m3u8") -> ExtractorLinkType.M3U8
+        format.equals("MP4", true) || url.contains(".mp4") || url.contains(".mkv") -> ExtractorLinkType.VIDEO
+        else -> ExtractorLinkType.VIDEO
+    }
+
+    private fun playable(url: String): Boolean {
         if (!url.startsWith("http")) return false
         val lower = url.lowercase()
-        // macdn /other/... is a 23 second bumper that the mobile API returns
-        // instead of the real file.
         if (lower.contains("macdn.aoneroom.com/other/")) return false
         if (lower.contains("placeholder") || lower.contains("anti_piracy") || lower.contains("antipiracy")) return false
-        // Only emit actual media/CDN URLs, never external landing pages.
-        return lower.contains(".mp4") || lower.contains(".mkv") || lower.contains(".m3u8") ||
-            lower.contains(".mpd") || lower.contains("hakunaymatata.com") || lower.contains("aoneroom.com")
+        return true
     }
 
     private suspend fun emitStream(
-        url: String,
-        quality: Int,
-        headers: Map<String, String>,
+        origin: String,
+        label: String,
+        node: JSONObject,
+        format: String,
         callback: (ExtractorLink) -> Unit,
-    ) {
-        if (!isPlayable(url)) return
-        val type = when {
-            url.contains(".mpd") -> ExtractorLinkType.DASH
-            url.contains(".m3u8") -> ExtractorLinkType.M3U8
-            else -> ExtractorLinkType.VIDEO
+    ): Boolean {
+        val url = node.optString("url")
+        if (!playable(url)) return false
+        val quality = node.quality()
+        val type = linkType(format, url)
+        val suffix = when (type) {
+            ExtractorLinkType.DASH -> "DASH"
+            ExtractorLinkType.M3U8 -> "HLS"
+            else -> "MP4"
         }
+        val signCookie = node.optString("signCookie")
+        val signHeaderKey = node.optString("signHeaderKey").ifBlank { "X-MB-Token" }
+        val headers = mutableMapOf(
+            "User-Agent" to UA_WEB,
+            "Referer" to "$origin/",
+            "Origin" to origin,
+        )
+        if (signCookie.isNotBlank()) headers[signHeaderKey] = signCookie
+
         callback(newExtractorLink(
             source = name,
-            name = "$name ${if (quality > 0) "${quality}p" else "auto"}",
+            name = "$name $label ${if (quality > 0) "${quality}p" else "auto"} ($suffix)",
             url = url,
             type = type,
         ) {
             this.quality = if (quality > 0) quality else Qualities.Unknown.value
-            if (headers.isNotEmpty()) this.headers = headers
+            this.headers = headers
         })
+        return true
     }
 
-    private fun maxQuality(resolutions: String): Int =
-        resolutions.split(",").mapNotNull { it.trim().toIntOrNull() }.maxOrNull() ?: 0
-
-    private suspend fun emitCaptions(item: JSONObject, subtitleCallback: (SubtitleFile) -> Unit) {
-        item.arr("extCaptions").forEach { caption ->
-            val url = caption.optString("url").takeIf { it.startsWith("http") } ?: return@forEach
-            val lang = caption.optString("lanName")
-                .ifBlank { caption.optString("language") }
-                .ifBlank { caption.optString("lan") }
-                .ifBlank { "Unknown" }
-            subtitleCallback(newSubtitleFile(lang, url))
+    private suspend fun emitCaptions(subjectId: String, streamId: String, subtitleCallback: (SubtitleFile) -> Unit) {
+        if (streamId.isBlank()) return
+        val paths = listOf(
+            "/wefeed-mobile-bff/subject-api/get-stream-captions?subjectId=$subjectId&streamId=$streamId",
+            "/wefeed-mobile-bff/subject-api/get-ext-captions?subjectId=$subjectId&resourceId=$streamId&episode=0",
+        )
+        for (path in paths) {
+            val data = dataOf(path) ?: continue
+            data.arr("extCaptions").forEach { caption ->
+                val url = caption.optString("url").takeIf { it.startsWith("http") } ?: return@forEach
+                val lang = caption.optString("lanName")
+                    .ifBlank { caption.optString("lan") }
+                    .ifBlank { caption.optString("language") }
+                    .ifBlank { "Unknown" }
+                subtitleCallback(newSubtitleFile(lang, url))
+            }
         }
     }
 
-    // Series use the web H5 player; the mobile play-info returns a bumper.
-    private suspend fun webPlay(sid: String, se: Int, ep: Int, detailPath: String): JSONObject? {
-        if (detailPath.isBlank()) return null
-        val query = "subjectId=$sid&se=$se&ep=$ep&detailPath=$detailPath" +
+    private suspend fun fetchDubPaths(detailPath: String): Map<String, String> {
+        if (detailPath.isBlank()) return emptyMap()
+        val response = runCatching {
+            app.get(
+                WEB_DETAIL + detailPath,
+                headers = mapOf(
+                    "Accept" to JSON,
+                    "Origin" to "https://movie-box.co",
+                    "Referer" to "https://mzfi.me/",
+                    "User-Agent" to UA_DESKTOP,
+                    "x-client-info" to WEB_CLIENT_INFO,
+                ),
+            )
+        }.getOrNull() ?: return emptyMap()
+        if (response.code != 200) return emptyMap()
+        return runCatching {
+            val dubs = JSONObject(response.body?.string() ?: "{}")
+                .optJSONObject("data")?.optJSONObject("subject")?.optJSONArray("dubs")
+                ?: return emptyMap()
+            buildMap {
+                dubs.objects().forEach { dub ->
+                    val sid = dub.optString("subjectId")
+                    val path = dub.optString("detailPath")
+                    if (sid.isNotBlank() && path.isNotBlank()) put(sid, path)
+                }
+            }
+        }.getOrDefault(emptyMap())
+    }
+
+    private fun base64UrlDecode(input: String): String? = runCatching {
+        var std = input.replace('-', '+').replace('_', '/')
+        std += "=".repeat((4 - std.length % 4) % 4)
+        String(Base64.decode(std, Base64.DEFAULT), Charsets.UTF_8)
+    }.getOrNull()
+
+    // CloudFront / Edge-Cache signed cookie -> real manifest prefix.
+    private fun extractPolicyResource(signCookie: String): String? {
+        if (signCookie.isBlank()) return null
+        Regex("Edge-Cache-Cookie=urlprefix=([^:;\\s]+)").find(signCookie)?.let { match ->
+            val decoded = base64UrlDecode(match.groupValues[1]) ?: return null
+            return decoded.trimEnd('/') + "/index.mpd"
+        }
+        val policyRaw = Regex("CloudFront-Policy=([^;]+)").find(signCookie)?.groupValues?.get(1)
+            ?: return null
+        val normalized = policyRaw.replace('-', '+').replace('~', '/').replace('_', '=')
+        val policy = base64UrlDecode(normalized) ?: base64UrlDecode(policyRaw) ?: return null
+        val resource = runCatching {
+            JSONObject(policy).optJSONArray("Statement")?.optJSONObject(0)?.optString("Resource")
+        }.getOrNull() ?: return null
+        val trimmed = resource.trimEnd('*', '/')
+        return if (trimmed.endsWith(".mpd", true)) trimmed else "$trimmed/index.mpd"
+    }
+
+    // phisher-style decoy filter: 23s bumper, /preview/ page, known decoy id.
+    private fun isDecoyStream(node: JSONObject, url: String): Boolean {
+        if (url.contains("/preview/", true)) return true
+        if (url.contains("b164fbfb4347792950bdfbfb563d39d9", true)) return true
+        if (url.contains("macdn.aoneroom.com/other/", true)) return true
+        val duration = node.optLong("duration", 0L)
+        return duration in 1..300
+    }
+
+    private suspend fun fetchNativeStreams(subjectId: String, season: Int, episode: Int): List<JSONObject> {
+        for (path in PLAY_INFO_PATHS) {
+            val query = "/wefeed-mobile-bff/subject-api/$path?subjectId=$subjectId&se=$season&ep=$episode"
+            for (host in API_HOSTS) {
+                val data = apiGetAt(host, query)?.optJSONObject("data")
+                val streams = data?.arr("streams") ?: emptyList()
+                if (streams.isNotEmpty()) return streams
+                val vip = apiGetAt(host, "$query&isVip=true")?.optJSONObject("data")?.arr("streams")
+                    ?: emptyList()
+                if (vip.isNotEmpty()) return vip
+            }
+        }
+        return emptyList()
+    }
+
+    private suspend fun emitNativeStream(
+        label: String,
+        node: JSONObject,
+        callback: (ExtractorLink) -> Unit,
+    ): Boolean {
+        val rawUrl = node.optString("url")
+        if (!playable(rawUrl) || isDecoyStream(node, rawUrl)) return false
+        val signCookie = node.optString("signCookie")
+        val finalUrl = extractPolicyResource(signCookie) ?: rawUrl
+        val format = node.optString("format")
+        val type = linkType(format, finalUrl)
+        val quality = node.quality()
+        val suffix = when (type) {
+            ExtractorLinkType.DASH -> "DASH"
+            ExtractorLinkType.M3U8 -> "HLS"
+            else -> "MP4"
+        }
+        val signHeaderKey = node.optString("signHeaderKey").ifBlank { "Cookie" }
+        val headers = mutableMapOf("User-Agent" to UA_WEB)
+        if (signCookie.isNotBlank()) headers[signHeaderKey] = signCookie
+
+        callback(newExtractorLink(
+            source = name,
+            name = "$name $label ${if (quality > 0) "${quality}p" else "auto"} ($suffix)",
+            url = finalUrl,
+            type = type,
+        ) {
+            this.quality = if (quality > 0) quality else Qualities.Unknown.value
+            this.headers = headers
+        })
+        return true
+    }
+
+    private suspend fun h5Play(origin: String, audio: Audio, season: Int, episode: Int): JSONObject? {
+        val query = "?subjectId=${audio.subjectId}&se=$season&ep=$episode&detailPath=${audio.detailPath}" +
             "&streamSignType=1&supportCodecs%5Bhevc%5D=1&supportCodecs%5Bh264%5D=1"
-        for (host in WEB_HOSTS) {
-            val response = runCatching {
-                app.get(
-                    "$host/wefeed-h5api-bff/subject/play?$query",
-                    headers = mapOf(
-                        "User-Agent" to "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Mobile Safari/537.36",
-                        "Accept" to "application/json",
-                        "Origin" to host,
-                        "Referer" to "$host/movies/$detailPath?id=$sid&type=/movie/detail&detailSe=&detailEp=&lang=en",
-                        "x-client-info" to "{\"timezone\":\"Asia/Calcutta\"}",
-                        "x-request-lang" to "en",
-                        "x-vip-restrict" to "0",
-                        "x-no-high-risk-restrict" to "0",
-                    ),
-                )
-            }.getOrNull() ?: continue
-            if (response.code != 200) continue
-            return runCatching { JSONObject(response.body?.string().orEmpty()).optJSONObject("data") }.getOrNull()
-        }
-        return null
+        val referer = "$origin/movies/${audio.detailPath}?id=${audio.subjectId}" +
+            "&type=/movie/detail&detailSe=&detailEp=&lang=en"
+        val response = runCatching {
+            app.get(
+                "$origin/wefeed-h5api-bff/subject/play$query",
+                headers = mapOf(
+                    "User-Agent" to UA_WEB,
+                    "Referer" to referer,
+                    "Origin" to origin,
+                    "Accept" to JSON,
+                    "x-client-info" to WEB_CLIENT_INFO,
+                    "x-request-lang" to "en",
+                    "x-vip-restrict" to "0",
+                    "x-no-high-risk-restrict" to "0",
+                    "x-source" to "",
+                ),
+            )
+        }.getOrNull() ?: return null
+        if (response.code != 200) return null
+        return runCatching { JSONObject(response.body?.string() ?: "{}").optJSONObject("data") }.getOrNull()
     }
 
     override suspend fun loadLinks(
@@ -533,87 +647,60 @@ class MovieBoxProvider : MainAPI() {
         val tail = Regex("""\|(\d+)\|(\d+)$""").find(normalized)
         val season = tail?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 0
         val episode = tail?.groupValues?.getOrNull(2)?.toIntOrNull() ?: 0
+
+        val subject = dataOf("/wefeed-mobile-bff/subject-api/get?subjectId=$id") ?: return false
+        val detailUrl = subject.optString("detailUrl")
+        if (detailUrl.isBlank()) return false
+
+        val uri = runCatching { URI(detailUrl) }.getOrNull() ?: return false
+        val origin = "${uri.scheme}://${uri.host}"
+        val detailPath = detailUrl.substringAfterLast("/")
+
+        val audios = mutableListOf<Audio>()
+        audios += Audio(id, "Original", detailPath)
+        val dubPaths = fetchDubPaths(detailPath)
+        subject.arr("dubs").forEach { dub ->
+            val sid = dub.optString("subjectId")
+            if (sid.isBlank() || sid == id) return@forEach
+            val label = dub.optString("lanName")
+                .replace("dub", "Audio", ignoreCase = true)
+                .ifBlank { "Audio" }
+            audios += Audio(sid, label, dubPaths[sid] ?: detailPath)
+        }
+
         var found = false
-
-        val detail = dataOf("/wefeed-mobile-bff/subject-api/get?subjectId=$id&host=api6.aoneroom.com")
-
-        // 1) Real series episodes come from the web H5 player.
-        if (season > 0 && episode > 0) {
-            val detailPath = detail?.optString("detailUrl").orEmpty().substringAfterLast("/")
-            val web = webPlay(id, season, episode, detailPath)
-            web?.arr("streams")?.forEach { stream ->
-                val url = stream.optString("url")
-                val quality = maxQuality(stream.optString("resolutions"))
-                if (isPlayable(url)) {
-                    emitStream(url, quality, mapOf("Referer" to "https://movie-box.co/"), callback)
-                    found = true
+        val seen = mutableSetOf<String>()
+        for (audio in audios) {
+            val play = h5Play(origin, audio, season, episode) ?: continue
+            val groups = listOf(
+                "dash" to "DASH",
+                "hls" to "HLS",
+                "streams" to "",
+            )
+            for ((key, format) in groups) {
+                play.optJSONArray(key)?.objects()?.forEach { node ->
+                    val url = node.optString("url")
+                    if (url.isBlank() || !seen.add(url)) return@forEach
+                    val fmt = format.ifBlank { node.optString("format").ifBlank { "MP4" } }
+                    if (emitStream(origin, audio.label, node, fmt, callback)) found = true
+                    emitCaptions(audio.subjectId, node.optString("id"), subtitleCallback)
                 }
             }
         }
 
-        // 2) Ready-made files from the subject detail (mostly movies).
-        detail?.arr("resourceDetectors")?.forEach { detector ->
-            val direct = detector.optString("downloadUrl")
-            if (isPlayable(direct)) {
-                emitStream(direct, 0, emptyMap(), callback)
-                found = true
-            }
-            val detectorLink = detector.optString("resourceLink")
-            if (isPlayable(detectorLink)) {
-                emitStream(detectorLink, 0, emptyMap(), callback)
-                found = true
-            }
-            detector.arr("resolutionList").forEach { res ->
-                val resSeason = res.optInt("se", 0)
-                val resEpisode = res.optInt("episode", 0)
-                if (episode > 0 && resEpisode != 0 && resEpisode != episode) return@forEach
-                if (episode > 0 && resSeason != 0 && resSeason != season) return@forEach
-                val url = res.optString("resourceLink").ifBlank { res.optString("url") }
-                if (isPlayable(url)) {
-                    emitStream(url, res.optInt("resolution", 0), emptyMap(), callback)
-                    found = true
+        // Native mobile pipeline (play-info/v2 -> play-info). Used as a fallback:
+        // guest tokens normally return only the 23s bumper, which is filtered.
+        if (!found) {
+            for (audio in audios) {
+                fetchNativeStreams(audio.subjectId, season, episode).forEach { node ->
+                    val url = node.optString("url")
+                    if (url.isNotBlank() && seen.add(url) && emitNativeStream(audio.label, node, callback)) {
+                        found = true
+                    }
+                    emitCaptions(audio.subjectId, node.optString("id"), subtitleCallback)
                 }
             }
         }
-
-        // 3) Mobile play-info (movies; also used as a final fallback).
-        val sids = linkedSetOf(id)
-        detail?.arr("dubs")?.forEach { dub ->
-            dub.optString("subjectId").takeIf { it.isNotBlank() }?.let { sids += it }
-        }
-        for (sid in sids) {
-            val play = dataOf("/wefeed-mobile-bff/subject-api/play-info/v2?subjectId=$sid&se=$season&ep=$episode&isVip=true")
-                ?: continue
-            play.arr("streams").forEach { stream ->
-                val url = stream.optString("url")
-                if (!isPlayable(url)) return@forEach
-                val quality = maxQuality(stream.optString("resolutions"))
-                emitStream(url, quality, emptyMap(), callback)
-                found = true
-                val streamId = stream.optString("id")
-                if (streamId.isNotBlank()) {
-                    dataOf("/wefeed-mobile-bff/subject-api/get-stream-captions?subjectId=$sid&streamId=$streamId")
-                        ?.let { emitCaptions(it, subtitleCallback) }
-                }
-            }
-        }
-
-        // 4) Per-episode resource list (captions + alternate links).
-        for (sid in sids) {
-            val list = dataOf("/wefeed-mobile-bff/subject-api/resource?subjectId=$sid&se=$season&ep=$episode")
-                ?.arr("list") ?: continue
-            val wanted = listOf(season * 10000 + episode, season * 100 + episode, episode)
-            val chosen = list.filter { it.optInt("episode", 0) in wanted }.ifEmpty { list }
-            chosen.forEach { item ->
-                emitCaptions(item, subtitleCallback)
-                val url = item.optString("resourceLink")
-                if (isPlayable(url)) {
-                    emitStream(url, item.optInt("resolution", 0), emptyMap(), callback)
-                    found = true
-                }
-            }
-        }
-
         return found
     }
 }
