@@ -1,12 +1,12 @@
 [
     {
         "iconUrl": "https://uhdmovies.ceo/wp-content/uploads/2021/03/mobile-logo-uhdmovies.png",
-        "fileHash": "sha256-d18ee95ce6cde7dc13cbb6f2973ffd2a8062885511fda4274f6080b7c0be749d",
+        "fileHash": "sha256-514fae61dd7ba74c1a38d25dbab027dfda7fcffff864177e0ba62e1622fde6c9",
         "apiVersion": 1,
         "repositoryUrl": "https://github.com/mdtt63729-ui/TestPlugins-by-aos",
-        "fileSize": 19430,
-        "status": 3,
-        "language": "hi",
+        "fileSize": 19497,
+        "status": 1,
+        "language": "en",
         "authors": [
             "aos"
         ],
@@ -14,7 +14,7 @@
             "Movie",
             "TvSeries"
         ],
-        "version": 1,
+        "version": 2,
         "internalName": "ExampleProvider",
         "description": "UHDMovies + 4KHDHub \u2014 4K/1080p dual audio, HubCloud/GDrive",
         "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/ExampleProvider.cs3",
