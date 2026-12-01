@@ -4,7 +4,7 @@ dependencies {
 }
 
 // Use an integer for version numbers
-version = 1
+version = 2
 
 cloudstream {
     description = "UHDMovies + 4KHDHub — 4K/1080p dual audio, HubCloud/GDrive"
@@ -17,12 +17,12 @@ cloudstream {
     * 2: Slow
     * 3: Beta-only
     **/
-    status = 3
+    status = 1
 
     tvTypes = listOf("Movie", "TvSeries")
 
     requiresResources = true
-    language = "hi"
+    language = "en"
 
     iconUrl = "https://uhdmovies.ceo/wp-content/uploads/2021/03/mobile-logo-uhdmovies.png"
 }
