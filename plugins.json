@@ -1,10 +1,10 @@
 [
     {
-        "iconUrl": "https://img.iwebp.store/images/afaa901b76bc48d57a346319423035dd384208.webp",
-        "fileHash": "sha256-90c7b6e8c911064e39e8b632db82653e47bf64f3cd82497f2057eeec7e9aef05",
+        "iconUrl": "https://filmyzilla.digital/static/images/favicon/android-chrome-192x192.png",
+        "fileHash": "sha256-2ffe23dbe5df2e1f40d2329dc88de2bad882bbdac3bcadc9a292481a3f402f8f",
         "apiVersion": 1,
         "repositoryUrl": "https://github.com/mdtt63729-ui/TestPlugins-by-aos",
-        "fileSize": 25660,
+        "fileSize": 25452,
         "status": 1,
         "language": "hi",
         "authors": [
@@ -15,9 +15,9 @@
             "TvSeries"
         ],
         "version": 1,
-        "internalName": "FilmyFlyProvider",
-        "description": "FilmyFly - Bollywood, South, Hollywood movies & web series, direct ad-free links",
-        "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/FilmyFlyProvider.cs3",
-        "name": "FilmyFlyProvider"
+        "internalName": "FilmyZillaProvider",
+        "description": "FilmyZilla - Bollywood, Hollywood & South Hindi movies and web series with direct HD links",
+        "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/FilmyZillaProvider.cs3",
+        "name": "FilmyZillaProvider"
     }
 ]
