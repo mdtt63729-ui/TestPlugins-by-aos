@@ -74,7 +74,16 @@ class MovieBoxProvider : MainAPI() {
         private val PLAY_INFO_PATHS = listOf("play-info/v2", "play-info")
         private const val TOKEN_URL =
             "https://apig.inmoviebox.com/wefeed-mobile-bff/tab/ranking-list?tabId=0&categoryType=4516404531735022304&page=1&perPage=1"
-        private const val WEB_DETAIL = "https://movie-box.co/wefeed-h5api-bff/detail?detailPath="
+
+        // H5 BFF. movie-box.co / moviebox.* are DNS-poisoned or blocked on many ISPs,
+        // but the direct BFF host answers on IPv4. Try the remembered host first.
+        private const val H5_API = "https://h5-api.aoneroom.com"
+        private val H5_WEB_HOSTS = listOf(
+            "https://movie-box.co",
+            "https://moviebox.ph",
+            "https://movieboxonline.net",
+            "https://movieboxhd.net",
+        )
         private const val SECRET_B64 = "NzZpUmwwN3MweFNOOWpxbUVXQXQ3OUVCSlp1bElRSXNWNjRGWnIyTw=="
         private const val JSON = "application/json"
 
@@ -82,8 +91,6 @@ class MovieBoxProvider : MainAPI() {
             "com.community.mbox.in/50020126 (Linux; U; Android 14; en_IN; Pixel 8; Build/UD1A.230803.041; Cronet/145.0.7582.0)"
         private const val UA_WEB =
             "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Mobile Safari/537.36"
-        private const val UA_DESKTOP =
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36"
 
         private val CLIENT_INFO = JSONObject()
             .put("package_name", "com.community.mbox.in")
@@ -110,6 +117,9 @@ class MovieBoxProvider : MainAPI() {
         private var guestToken: String? = null
         @Volatile
         private var tokenAt: Long = 0L
+
+        @Volatile
+        private var h5Host: String? = null
     }
 
     override var name = "MovieBox"
@@ -501,33 +511,50 @@ class MovieBoxProvider : MainAPI() {
         }
     }
 
-    private suspend fun fetchDubPaths(detailPath: String): Map<String, String> {
-        if (detailPath.isBlank()) return emptyMap()
+    private suspend fun h5Get(host: String, pathWithQuery: String, referer: String): JSONObject? {
         val response = runCatching {
             app.get(
-                WEB_DETAIL + detailPath,
+                "$host/wefeed-h5api-bff/$pathWithQuery",
                 headers = mapOf(
                     "Accept" to JSON,
-                    "Origin" to "https://movie-box.co",
-                    "Referer" to "https://mzfi.me/",
-                    "User-Agent" to UA_DESKTOP,
+                    "User-Agent" to UA_WEB,
+                    "Referer" to referer,
+                    "Origin" to host,
                     "x-client-info" to WEB_CLIENT_INFO,
+                    "x-request-lang" to "en",
+                    "x-vip-restrict" to "0",
+                    "x-no-high-risk-restrict" to "0",
+                    "x-source" to "",
                 ),
             )
-        }.getOrNull() ?: return emptyMap()
-        if (response.code != 200) return emptyMap()
-        return runCatching {
-            val dubs = JSONObject(response.body?.string() ?: "{}")
-                .optJSONObject("data")?.optJSONObject("subject")?.optJSONArray("dubs")
-                ?: return emptyMap()
-            buildMap {
+        }.getOrNull() ?: return null
+        if (response.code != 200) return null
+        return runCatching { JSONObject(response.body?.string() ?: "{}") }.getOrNull()
+    }
+
+    private fun h5Hosts(origin: String): List<String> = buildList {
+        h5Host?.let { add(it) }
+        add(H5_API)
+        add(origin)
+        addAll(H5_WEB_HOSTS)
+    }.distinct()
+
+    private suspend fun fetchDubPaths(origin: String, detailPath: String): Map<String, String> {
+        if (detailPath.isBlank()) return emptyMap()
+        for (host in h5Hosts(origin)) {
+            val data = h5Get(host, "detail?detailPath=$detailPath", "$host/")
+                ?.optJSONObject("data") ?: continue
+            val dubs = data.optJSONObject("subject")?.optJSONArray("dubs") ?: return emptyMap()
+            if (dubs.length() == 0) return emptyMap()
+            return buildMap {
                 dubs.objects().forEach { dub ->
                     val sid = dub.optString("subjectId")
                     val path = dub.optString("detailPath")
                     if (sid.isNotBlank() && path.isNotBlank()) put(sid, path)
                 }
             }
-        }.getOrDefault(emptyMap())
+        }
+        return emptyMap()
     }
 
     private fun base64UrlDecode(input: String): String? = runCatching {
@@ -611,29 +638,21 @@ class MovieBoxProvider : MainAPI() {
         return true
     }
 
+    private fun hasH5Streams(data: JSONObject): Boolean =
+        listOf("dash", "hls", "streams").any { (data.optJSONArray(it)?.length() ?: 0) > 0 }
+
     private suspend fun h5Play(origin: String, audio: Audio, season: Int, episode: Int): JSONObject? {
-        val query = "?subjectId=${audio.subjectId}&se=$season&ep=$episode&detailPath=${audio.detailPath}" +
+        val query = "subject/play?subjectId=${audio.subjectId}&se=$season&ep=$episode&detailPath=${audio.detailPath}" +
             "&streamSignType=1&supportCodecs%5Bhevc%5D=1&supportCodecs%5Bh264%5D=1"
-        val referer = "$origin/movies/${audio.detailPath}?id=${audio.subjectId}" +
+        val refererPath = "movies/${audio.detailPath}?id=${audio.subjectId}" +
             "&type=/movie/detail&detailSe=&detailEp=&lang=en"
-        val response = runCatching {
-            app.get(
-                "$origin/wefeed-h5api-bff/subject/play$query",
-                headers = mapOf(
-                    "User-Agent" to UA_WEB,
-                    "Referer" to referer,
-                    "Origin" to origin,
-                    "Accept" to JSON,
-                    "x-client-info" to WEB_CLIENT_INFO,
-                    "x-request-lang" to "en",
-                    "x-vip-restrict" to "0",
-                    "x-no-high-risk-restrict" to "0",
-                    "x-source" to "",
-                ),
-            )
-        }.getOrNull() ?: return null
-        if (response.code != 200) return null
-        return runCatching { JSONObject(response.body?.string() ?: "{}").optJSONObject("data") }.getOrNull()
+        for (host in h5Hosts(origin)) {
+            val data = h5Get(host, query, "$host/$refererPath")?.optJSONObject("data") ?: continue
+            if (!hasH5Streams(data)) continue
+            h5Host = host
+            return data
+        }
+        return null
     }
 
     override suspend fun loadLinks(
@@ -650,15 +669,15 @@ class MovieBoxProvider : MainAPI() {
 
         val subject = dataOf("/wefeed-mobile-bff/subject-api/get?subjectId=$id") ?: return false
         val detailUrl = subject.optString("detailUrl")
-        if (detailUrl.isBlank()) return false
-
-        val uri = runCatching { URI(detailUrl) }.getOrNull() ?: return false
-        val origin = "${uri.scheme}://${uri.host}"
-        val detailPath = detailUrl.substringAfterLast("/")
+        val detailPath = detailUrl.substringAfterLast("/").ifBlank { id }
+        val origin = runCatching { URI(detailUrl) }.getOrNull()
+            ?.let { "${it.scheme}://${it.host}" }
+            ?.takeIf { it.startsWith("http") }
+            ?: H5_API
 
         val audios = mutableListOf<Audio>()
         audios += Audio(id, "Original", detailPath)
-        val dubPaths = fetchDubPaths(detailPath)
+        val dubPaths = fetchDubPaths(origin, detailPath)
         subject.arr("dubs").forEach { dub ->
             val sid = dub.optString("subjectId")
             if (sid.isBlank() || sid == id) return@forEach

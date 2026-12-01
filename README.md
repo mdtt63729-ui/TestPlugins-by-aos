@@ -34,9 +34,12 @@ repo.json
   body `{"page":1,"perPage":20,"keyword":"..."}` → `data.results[].subjects[]`
 - Detail: `GET subject-api/get?subjectId=`
 - Seasons: `GET subject-api/season-info?subjectId=`
-- Play (shudhu H5): `GET {detailUrl origin}/wefeed-h5api-bff/subject/play`
+- Play (H5): `GET {H5 host}/wefeed-h5api-bff/subject/play`
   `?subjectId=&se=&ep=&detailPath=&streamSignType=1&supportCodecs[hevc]=1&supportCodecs[h264]=1`
-- Dubs: `GET movie-box.co/wefeed-h5api-bff/detail?detailPath=` →
+  Host order: remembered host → `h5-api.aoneroom.com` → `detailUrl` origin →
+  `movie-box.co` / `moviebox.ph` / `movieboxonline.net` / `movieboxhd.net`.
+  `movie-box.co` onek ISP e blocked/DNS-poisoned, tai direct BFF host age try hoy.
+- Dubs: `GET {H5 host}/wefeed-h5api-bff/detail?detailPath=` →
   `data.subject.dubs[]` (`subjectId` + `detailPath`)
 - Captions: `get-stream-captions?subjectId=&streamId=` and
   `get-ext-captions?subjectId=&resourceId=&episode=0`
@@ -80,5 +83,6 @@ Local build (optional, ekhane kora hoy nai):
 
 - Token expire hole provider nijei ranking-list theke notun token ney.
 - `perPage` max 20.
-- Series/movie sob stream H5 `subject/play` theke ashe; kono `play-info`,
-  `resource/v2`, `sniff`, GSLB, torrent ba sports pipeline nei (IN v55 er moto).
+- Series/movie stream H5 `subject/play` (prothome) theke ashe; H5 fail korle
+  mobile `play-info` fallback. `resource/v2`, `sniff`, GSLB, torrent ba sports
+  pipeline nei (IN v55 er moto).
