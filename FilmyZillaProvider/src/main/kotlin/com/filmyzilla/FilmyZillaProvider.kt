@@ -21,7 +21,6 @@ import com.lagradost.cloudstream3.newTvSeriesLoadResponse
 import com.lagradost.cloudstream3.utils.ExtractorLink
 import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import com.lagradost.cloudstream3.utils.newExtractorLink
-import kotlinx.coroutines.delay
 import org.json.JSONArray
 import org.json.JSONObject
 import org.jsoup.Jsoup
@@ -479,17 +478,9 @@ class FilmyZillaProvider : MainAPI() {
         )
         if (referer != null) headers["Referer"] = referer
 
-        // The site occasionally drops a connection; retry a couple of times
-        // instead of showing an empty row.
-        var last = ""
-        repeat(3) { attempt ->
-            last = runCatching {
-                app.get(url, headers = headers).body?.string().orEmpty()
-            }.getOrDefault("")
-            if (last.isNotBlank()) return last
-            if (attempt < 2) delay(1200)
-        }
-        return last
+        return runCatching {
+            app.get(url, headers = headers).body?.string().orEmpty()
+        }.getOrDefault("")
     }
 
     private fun ancestorAnchor(el: Element): Element? {
