@@ -1,23 +1,23 @@
 [
     {
-        "iconUrl": "https://uhdmovies.ceo/wp-content/uploads/2021/03/mobile-logo-uhdmovies.png",
-        "fileHash": "sha256-514fae61dd7ba74c1a38d25dbab027dfda7fcffff864177e0ba62e1622fde6c9",
+        "iconUrl": "https://pbcdn.aoneroom.com/image/2026/01/27/d0afc52be1b6f93d5c9a70f9105f3a37.jpg",
+        "fileHash": "sha256-7c832e775b7330d663928c4b52249897de319576591d26986b5b64633176da4c",
         "apiVersion": 1,
         "repositoryUrl": "https://github.com/mdtt63729-ui/TestPlugins-by-aos",
-        "fileSize": 19497,
+        "fileSize": 45384,
         "status": 1,
         "language": "en",
         "authors": [
-            "aos"
+            "Kai"
         ],
         "tvTypes": [
             "Movie",
             "TvSeries"
         ],
         "version": 2,
-        "internalName": "ExampleProvider",
-        "description": "UHDMovies + 4KHDHub \u2014 4K/1080p dual audio, HubCloud/GDrive",
-        "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/ExampleProvider.cs3",
-        "name": "ExampleProvider"
+        "internalName": "MovieBoxProvider",
+        "description": "MovieBox India - movies & TV series (CNCVerse-style H5 API)",
+        "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/MovieBoxProvider.cs3",
+        "name": "MovieBoxProvider"
     }
 ]
