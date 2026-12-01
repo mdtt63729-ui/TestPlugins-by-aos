@@ -27,6 +27,9 @@ import com.lagradost.cloudstream3.utils.Qualities
 import com.lagradost.cloudstream3.utils.newExtractorLink
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URI
@@ -492,12 +495,14 @@ class MovieBoxProvider : MainAPI() {
         return true
     }
 
-    private suspend fun emitCaptions(subjectId: String, streamId: String, subtitleCallback: (SubtitleFile) -> Unit) {
-        if (streamId.isBlank()) return
+    // Captions are fetched without touching the callback so many can run in parallel.
+    private suspend fun fetchCaptions(subjectId: String, streamId: String): List<SubtitleFile> {
+        if (streamId.isBlank()) return emptyList()
         val paths = listOf(
             "/wefeed-mobile-bff/subject-api/get-stream-captions?subjectId=$subjectId&streamId=$streamId",
             "/wefeed-mobile-bff/subject-api/get-ext-captions?subjectId=$subjectId&resourceId=$streamId&episode=0",
         )
+        val out = mutableListOf<SubtitleFile>()
         for (path in paths) {
             val data = dataOf(path) ?: continue
             data.arr("extCaptions").forEach { caption ->
@@ -506,9 +511,10 @@ class MovieBoxProvider : MainAPI() {
                     .ifBlank { caption.optString("lan") }
                     .ifBlank { caption.optString("language") }
                     .ifBlank { "Unknown" }
-                subtitleCallback(newSubtitleFile(lang, url))
+                out += newSubtitleFile(lang, url)
             }
         }
+        return out
     }
 
     private suspend fun h5Get(host: String, pathWithQuery: String, referer: String): JSONObject? {
@@ -675,22 +681,11 @@ class MovieBoxProvider : MainAPI() {
             ?.takeIf { it.startsWith("http") }
             ?: H5_API
 
-        val audios = mutableListOf<Audio>()
-        audios += Audio(id, "Original", detailPath)
-        val dubPaths = fetchDubPaths(origin, detailPath)
-        subject.arr("dubs").forEach { dub ->
-            val sid = dub.optString("subjectId")
-            if (sid.isBlank() || sid == id) return@forEach
-            val label = dub.optString("lanName")
-                .replace("dub", "Audio", ignoreCase = true)
-                .ifBlank { "Audio" }
-            audios += Audio(sid, label, dubPaths[sid] ?: detailPath)
-        }
-
         var found = false
         val seen = mutableSetOf<String>()
-        for (audio in audios) {
-            val play = h5Play(origin, audio, season, episode) ?: continue
+        val captionPairs = LinkedHashSet<Pair<String, String>>()
+
+        suspend fun emitPlay(audio: Audio, play: JSONObject) {
             val groups = listOf(
                 "dash" to "DASH",
                 "hls" to "HLS",
@@ -702,7 +697,42 @@ class MovieBoxProvider : MainAPI() {
                     if (url.isBlank() || !seen.add(url)) return@forEach
                     val fmt = format.ifBlank { node.optString("format").ifBlank { "MP4" } }
                     if (emitStream(origin, audio.label, node, fmt, callback)) found = true
-                    emitCaptions(audio.subjectId, node.optString("id"), subtitleCallback)
+                    val streamId = node.optString("id")
+                    if (streamId.isNotBlank()) captionPairs += audio.subjectId to streamId
+                }
+            }
+        }
+
+        // Original audio and the dub-path lookup start together, so the first
+        // playable links appear after one round-trip instead of two.
+        val original = Audio(id, "Original", detailPath)
+        val allAudios = mutableListOf(original)
+        coroutineScope {
+            val dubPathsDeferred = async { fetchDubPaths(origin, detailPath) }
+            val originalDeferred = async { h5Play(origin, original, season, episode) }
+
+            originalDeferred.await()?.let { emitPlay(original, it) }
+
+            val dubPaths = dubPathsDeferred.await()
+            val audios = subject.arr("dubs").mapNotNull { dub ->
+                val sid = dub.optString("subjectId")
+                if (sid.isBlank() || sid == id) return@mapNotNull null
+                val label = dub.optString("lanName")
+                    .replace("dub", "Audio", ignoreCase = true)
+                    .ifBlank { "Audio" }
+                Audio(sid, label, dubPaths[sid] ?: detailPath)
+            }.distinctBy { it.subjectId }
+            allAudios += audios
+
+            // Every dub language is requested in parallel (small batches to stay
+            // friendly to the API); results are emitted as soon as each arrives.
+            for (chunk in audios.chunked(4)) {
+                coroutineScope {
+                    val jobs = chunk.map { audio -> async { audio to h5Play(origin, audio, season, episode) } }
+                    for (job in jobs) {
+                        val (audio, play) = job.await()
+                        if (play != null) emitPlay(audio, play)
+                    }
                 }
             }
         }
@@ -710,15 +740,26 @@ class MovieBoxProvider : MainAPI() {
         // Native mobile pipeline (play-info/v2 -> play-info). Used as a fallback:
         // guest tokens normally return only the 23s bumper, which is filtered.
         if (!found) {
-            for (audio in audios) {
+            for (audio in allAudios) {
                 fetchNativeStreams(audio.subjectId, season, episode).forEach { node ->
                     val url = node.optString("url")
                     if (url.isNotBlank() && seen.add(url) && emitNativeStream(audio.label, node, callback)) {
                         found = true
                     }
-                    emitCaptions(audio.subjectId, node.optString("id"), subtitleCallback)
+                    val streamId = node.optString("id")
+                    if (streamId.isNotBlank()) captionPairs += audio.subjectId to streamId
                 }
             }
+        }
+
+        if (captionPairs.isNotEmpty()) {
+            val files = mutableListOf<SubtitleFile>()
+            for (chunk in captionPairs.chunked(6)) {
+                coroutineScope {
+                    files += chunk.map { (sid, streamId) -> async { fetchCaptions(sid, streamId) } }.awaitAll().flatten()
+                }
+            }
+            files.distinctBy { it.url }.forEach(subtitleCallback)
         }
         return found
     }

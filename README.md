@@ -1,7 +1,7 @@
 # MovieBox for CloudStream 3
 
 `moviebox cs3` — MovieBox India provider (movies + TV series) for CloudStream 3.
-Ei folder ta demo repo `mdtt63729-ui/TestPlugins-by-aos` er **Moviebox** branch er
+Ei folder ta demo repo `mdtt63729-ui/TestPlugins-by-aos` er **master** branch er
 full replacement.
 
 API/signing/playback `CNCVerse/MovieBoxProviderIN.cs3` (v55) er sathe **exact
@@ -62,10 +62,20 @@ Protita link er quality `resolutions` string theke (2160/1440/1080/720/480/360/2
 `getHighestQuality` er moto nea hoy, ar `signCookie` thakle `signHeaderKey`
 (default `X-MB-Token`) header hisebe pathano hoy.
 
+## Speed
+
+- Original audio ar dub-path lookup ek sathe (parallel) start hoy — prothom link
+  1 network round-trip porai ashe.
+- Sob dub audio er play request parallel (4 ta batch) — ekta ekta kore wait kore na.
+- Captions sob session er jonno parallel (6 ta batch) fetch hoy, ar link emit
+  ke block kore na.
+- Ei karyo CNCVerse er moto same API/behavior rakhe, sudhu concurrency bariye
+  loading fast kora hoyeche.
+
 ## Push / build korar niyom
 
-1. GitHub repo te `Moviebox` branch e ei folder er **shob file** replace koro.
-2. Commit + push to `Moviebox`.
+1. GitHub repo te `master` branch e ei folder er **shob file** replace koro.
+2. Commit + push to `master`.
 3. GitHub Actions nijei build korbe:
    - `./gradlew make makePluginsJson`
    - `.cs3` + `plugins.json` `builds` branch e push korbe.

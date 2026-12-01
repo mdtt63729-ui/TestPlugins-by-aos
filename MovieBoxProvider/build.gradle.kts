@@ -1,4 +1,4 @@
-version = 3
+version = 4
 
 cloudstream {
     description = "MovieBox India - movies & TV series (CNCVerse-style H5 API)"
