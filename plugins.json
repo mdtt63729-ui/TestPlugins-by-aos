@@ -1,23 +1,23 @@
 [
     {
-        "iconUrl": "https://filmyzilla.digital/static/images/favicon/android-chrome-192x192.png",
-        "fileHash": "sha256-2ffe23dbe5df2e1f40d2329dc88de2bad882bbdac3bcadc9a292481a3f402f8f",
+        "iconUrl": "https://uhdmovies.ceo/wp-content/uploads/2021/03/mobile-logo-uhdmovies.png",
+        "fileHash": "sha256-d18ee95ce6cde7dc13cbb6f2973ffd2a8062885511fda4274f6080b7c0be749d",
         "apiVersion": 1,
         "repositoryUrl": "https://github.com/mdtt63729-ui/TestPlugins-by-aos",
-        "fileSize": 25452,
-        "status": 1,
+        "fileSize": 19430,
+        "status": 3,
         "language": "hi",
         "authors": [
-            "Kai"
+            "aos"
         ],
         "tvTypes": [
             "Movie",
             "TvSeries"
         ],
         "version": 1,
-        "internalName": "FilmyZillaProvider",
-        "description": "FilmyZilla - Bollywood, Hollywood & South Hindi movies and web series with direct HD links",
-        "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/FilmyZillaProvider.cs3",
-        "name": "FilmyZillaProvider"
+        "internalName": "ExampleProvider",
+        "description": "UHDMovies + 4KHDHub \u2014 4K/1080p dual audio, HubCloud/GDrive",
+        "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/ExampleProvider.cs3",
+        "name": "ExampleProvider"
     }
 ]
