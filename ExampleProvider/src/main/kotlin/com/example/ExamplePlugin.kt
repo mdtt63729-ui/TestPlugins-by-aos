@@ -10,13 +10,16 @@ class ExamplePlugin: Plugin() {
     private var activity: AppCompatActivity? = null
 
     override fun load(context: Context) {
-        activity = context as? AppCompatActivity
+        // register first — anything below must never block registration
         registerMainAPI(ExampleProvider())
 
+        activity = context as? AppCompatActivity
+
         openSettings = {
-            val frag = BlankFragment(this)
-            activity?.let {
-                frag.show(it.supportFragmentManager, "Frag")
+            runCatching {
+                activity?.let { act ->
+                    BlankFragment(this).show(act.supportFragmentManager, "Frag")
+                }
             }
         }
     }
