@@ -1,8 +1,7 @@
-rootProject.name = "CloudstreamPlugins"
+rootProject.name = "CornHubPlugins"
 
-// This file sets what projects are included.
-// All new projects should get automatically included unless specified in the "disabled" variable.
-
+// Auto-include every subproject that has a build.gradle.kts, so adding a
+// provider folder is all that is needed.
 val disabled = listOf<String>()
 
 File(rootDir, ".").eachDir { dir ->
@@ -12,8 +11,5 @@ File(rootDir, ".").eachDir { dir ->
 }
 
 fun File.eachDir(block: (File) -> Unit) {
-    listFiles()?.filter { it.isDirectory }?.forEach { block(it) }
+    listFiles()?.filter { it.isDirectory }?.forEach(block)
 }
-
-// To only include a single project, comment out the previous lines (except the first one), and include your plugin like so:
-// include("PluginName")
