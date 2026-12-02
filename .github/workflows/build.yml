@@ -14,6 +14,7 @@ on:
       - filmyzilla-cs3
     paths-ignore:
       - '*.md'
+          - '.github/workflows/**'
 
 jobs:
   build:
@@ -93,7 +94,27 @@ jobs:
             -path '*/build/*' \
             -exec cp -t builds {} +
 
-          cp src/build/plugins.json builds/plugins.json
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          published = Path("builds/plugins.json")
+          existing = json.loads(published.read_text()) if published.exists() else []
+          current = json.loads(Path("src/build/plugins.json").read_text())
+          branch = os.environ.get("GITHUB_REF_NAME", "")
+          # These branches use the ExampleProvider template name, which is already
+          # reserved for the 4k-Prime artifact published in builds.
+          if branch in {"master", "X-hamster"}:
+              current = [p for p in current if p.get("internalName") != "ExampleProvider"]
+          merged = {}
+          for plugin in existing + current:
+              identity = plugin.get("internalName") or plugin.get("name") or plugin.get("url")
+              if identity:
+                  merged[identity] = plugin
+          ordered = sorted(merged.values(), key=lambda p: (p.get("name", "").casefold(), p.get("internalName", "")))
+          published.write_text(json.dumps(ordered, indent=2, ensure_ascii=False) + "\n")
+          PY
 
       - name: Push builds
         env:
