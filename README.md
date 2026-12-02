@@ -1,22 +1,57 @@
-# CornHub — CloudStream 3 multi-site extension
+# MaxQ Hub (CornHub edition) — CloudStream 3
 
-One `.cs3`, seven providers. Each site registers as its own source inside
-CloudStream, so search, home rows and playback are independent.
+One `.cs3`, **one visible provider** (`MaxQ Hub`). All supported sites are
+internal delegates of that provider, so the home screen and search run together
+instead of showing six separate sources.
 
-## Providers
+Preview-only sites are removed: **Blacked** and **NaughtyAmerica** are not
+registered (both are paid and only expose previews to guests). Their old source
+files remain in the tree but are inert.
 
-| Provider | Listing / search | Links |
+## How the aggregator works
+
+```
+MaxQHubProvider
+ ├─ Home     -> one row per source
+ ├─ Search   -> parallel fan-out to all sources, merged + de-duplicated
+ ├─ load     -> maxqhub:{sourceId}:{base64 url} routes to the owning delegate
+ ├─ loadLinks-> delegate -> shared quality filter/sort
+ └─ Settings -> minQuality, strictMax
+```
+
+- A failing source produces an empty row/result; the rest keep working.
+- Search has an 8 s per-source timeout and runs concurrently.
+- Every emitted link is de-duplicated, filtered by `minQuality` and sorted
+  **highest first** before the player sees it.
+- `strictMax` (off by default) emits only the single best link.
+
+## Active sources (6)
+
+| Source | Listing / search | Links |
 |---|---|---|
-| **MissAV** (`missav.live`) | SSR genre rows + `/en/search/{q}` | WPacked player blob -> `c.surrit.com` HLS (master + 720/480 variants) |
-| **BestJavPorn** (`bestjavporn.com`) | WP cards, `/en/search/{code}` | JAV code lookup -> card `data-mediabook` MP4 |
-| **Blacked** (`blacked.com`) | `/videos` catalogue + `?q=` search | Public GraphQL `findOneVideo` -> signed preview MP4 (full scene is members-only) |
-| **NaughtyAmerica** (`naughtyamerica.com`) | Scenes / movies / series | HLS/MP4 found in player config; Cloudflare may require a residential IP |
-| **JavGuru** (`jav.guru`) | WP grid + `?s=` search | base64 iframe -> token-reversed gateway -> packed JWPlayer config -> `hls2` master |
+| **Eporner** (`eporner.com`) | HTML rows + `/search/{q}` | XHR JSON `sources` -> all MP4/HLS renditions |
+| **xHamster** (`xhamster46.desi`) | embedded `videoThumbProps` JSON + `/search/{q}` | signed multi-quality HLS master |
+| **MissAV** (`missav.live`) | SSR genre rows + `/en/search/{q}` | WPacked player blob -> `c.surrit.com` HLS |
+| **BestJavPorn** (`bestjavporn.com`) | WP cards, `/en/search/{code}` | JAV code lookup -> `data-mediabook` MP4 |
+| **JavGuru** (`jav.guru`) | WP grid + `?s=` search | base64 iframe -> token-reversed gateway -> `hls2` master |
 | **MxPorn** (`mxporn.gg`) | WP tube rows + `/search/{q}` | direct `<video><source>` MP4 |
-| **xHamster** (`xhamster46.desi`) | embedded `videoThumbProps` JSON + `/search/{q}` | signed multi-quality HLS master from the video page |
 
-Everything is plain HTTP scraping; no WebView, no JS engine, no external
-resolver beyond what the sites themselves serve.
+Everything is plain HTTP scraping; no WebView or JS engine.
+
+## Quality engine
+
+- Labels are normalised to integers (`4K/2160` -> 2160, `1080p` -> 1080, ...).
+- `minQuality` defaults to **480p**; known renditions below it are dropped.
+- `strictMax` off by default; when on, only the top link is emitted.
+- Duplicate URLs are removed. Direct MP4 wins over HLS at equal quality.
+- Settings button on the extension card: minimum quality
+  (Off/240/360/480/720/1080) and strict max.
+
+## Planned sources (not implemented yet)
+
+HQPorner, TXXX, SexVid, SxyPrn, Porntrex, SpankBang, PornOne, Beeg, Mydesi,
+IxiPorn, DesiSexVideos, Maalmasti, PornHub, XVideos, XNXX, RedTube/YouPorn.
+They are listed in `SourceRegistry.kt` but have no extractor yet.
 
 ## Build
 
@@ -43,28 +78,21 @@ Output: `CornHubProvider/build/*.cs3`.
 
 ## Domains
 
-Each provider pins its domain in the `mainUrl` field:
-
+- `EpornerProvider` -> `https://www.eporner.com`
+- `XHamsterProvider` -> `https://xhamster46.desi`
 - `MissAvProvider` -> `https://missav.live`
 - `BestJavPornProvider` -> `https://www.bestjavporn.com`
-- `BlackedProvider` -> `https://www.blacked.com`
-- `NaughtyAmericaProvider` -> `https://www.naughtyamerica.com`
 - `JavGuruProvider` -> `https://jav.guru`
 - `MxPornProvider` -> `https://mxporn.gg`
-- `XHamsterProvider` -> `https://xhamster46.desi`
 
 When a site rotates its domain, change that one line and rebuild.
 
 ## Notes
 
-- Blacked and NaughtyAmerica are paid sites. Blacked exposes only public
-  previews to guests; the provider asks the site's own GraphQL API for the
-  signed preview of the selected scene. NaughtyAmerica sits behind
-  Cloudflare's managed challenge and may return an empty link list from
-  datacenter/VPN IPs.
 - JavGuru's player is proxied through `/searcho/`; the provider follows the
-  same token-reversal flow the browser uses. If the site changes the gateway
-  markup, only `resolvePlayer()` needs updating.
+  token-reversal flow the browser uses.
 - MissAV's listing is client-rendered from a recommendation API, so the
-  extension uses the server-rendered `/en/new`, `/en/release` and subtitle
-  rows plus normal search.
+  extension uses the server-rendered `/en/new`, `/en/release` and subtitle rows
+  plus normal search.
+- Blacked/NaughtyAmerica provider files are retained for reference but are not
+  registered, so they never appear in the app.
