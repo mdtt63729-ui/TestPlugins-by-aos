@@ -1,82 +1,22 @@
 [
-  {
-    "fileHash": "sha256-514fae61dd7ba74c1a38d25dbab027dfda7fcffff864177e0ba62e1622fde6c9",
-    "apiVersion": 1,
-    "repositoryUrl": "https://github.com/mdtt63729-ui/TestPlugins-by-aos",
-    "fileSize": 19497,
-    "status": 1,
-    "language": "hi",
-    "authors": [
-      "aos"
-    ],
-    "tvTypes": [
-      "Movie"
-    ],
-    "version": 2,
-    "internalName": "ExampleProvider",
-    "description": "UHDMovies + 4KHDHub - 4K/1080p movies (4k-Prime branch build)",
-    "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/ExampleProvider.cs3",
-    "name": "UHDMovies+"
-  },
-  {
-    "fileHash": "sha256-90c7b6e8c911064e39e8b632db82653e47bf64f3cd82497f2057eeec7e9aef05",
-    "apiVersion": 1,
-    "repositoryUrl": "https://github.com/mdtt63729-ui/TestPlugins-by-aos",
-    "fileSize": 25660,
-    "status": 1,
-    "language": "hi",
-    "authors": [
-      "aos"
-    ],
-    "tvTypes": [
-      "Movie",
-      "TvSeries"
-    ],
-    "version": 1,
-    "internalName": "FilmyFlyProvider",
-    "description": "FilmyFly - Hindi movies & web series",
-    "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/FilmyFlyProvider.cs3",
-    "name": "FilmyFly"
-  },
-  {
-    "fileHash": "sha256-2ffe23dbe5df2e1f40d2329dc88de2bad882bbdac3bcadc9a292481a3f402f8f",
-    "apiVersion": 1,
-    "repositoryUrl": "https://github.com/mdtt63729-ui/TestPlugins-by-aos",
-    "fileSize": 25452,
-    "status": 1,
-    "language": "hi",
-    "authors": [
-      "aos"
-    ],
-    "tvTypes": [
-      "Movie",
-      "TvSeries"
-    ],
-    "version": 1,
-    "internalName": "FilmyZillaProvider",
-    "description": "FilmyZilla - Hindi movies & web series",
-    "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/FilmyZillaProvider.cs3",
-    "name": "FilmyZilla"
-  },
-  {
-    "iconUrl": "https://pbcdn.aoneroom.com/image/2026/01/27/d0afc52be1b6f93d5c9a70f9105f3a37.jpg",
-    "fileHash": "sha256-ea6c7c3d7b898913334a897d7ca2f75cf27d06872d2f9826b8d8db7c131c7f70",
-    "apiVersion": 1,
-    "repositoryUrl": "https://github.com/mdtt63729-ui/TestPlugins-by-aos",
-    "fileSize": 46080,
-    "status": 1,
-    "language": "en",
-    "authors": [
-      "Kai"
-    ],
-    "tvTypes": [
-      "Movie",
-      "TvSeries"
-    ],
-    "version": 3,
-    "internalName": "MovieBoxProvider",
-    "description": "MovieBox India - movies & TV series (CNCVerse-style H5 API)",
-    "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/MovieBoxProvider.cs3",
-    "name": "MovieBoxProvider"
-  }
+    {
+        "iconUrl": "https://www.google.com/s2/favicons?domain=missav.live&sz=128",
+        "fileHash": "sha256-fd50d60b9c5a6dac622cc5a29643076e6a5d9e6d6ba5e88aed3df7f51d07c788",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/mdtt63729-ui/TestPlugins-by-aos",
+        "fileSize": 53041,
+        "status": 1,
+        "language": "en",
+        "authors": [
+            "Kai"
+        ],
+        "tvTypes": [
+            "Movie"
+        ],
+        "version": 1,
+        "internalName": "CornHubProvider",
+        "description": "CornHub - seven adult sites in one extension: MissAV, BestJavPorn, Blacked, NaughtyAmerica, JavGuru, MxPorn, xHamster",
+        "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/CornHubProvider.cs3",
+        "name": "CornHubProvider"
+    }
 ]
