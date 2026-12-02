@@ -1,21 +1,21 @@
 [
     {
         "iconUrl": "https://www.google.com/s2/favicons?domain=missav.live&sz=128",
-        "fileHash": "sha256-fd50d60b9c5a6dac622cc5a29643076e6a5d9e6d6ba5e88aed3df7f51d07c788",
+        "fileHash": "sha256-030b49a887d60dda9b2c88fdeb2e09221ba56680f57a30ea1d4ff070c37e288f",
         "apiVersion": 1,
         "repositoryUrl": "https://github.com/mdtt63729-ui/TestPlugins-by-aos",
-        "fileSize": 53041,
+        "fileSize": 85789,
         "status": 1,
         "language": "en",
         "authors": [
             "Kai"
         ],
         "tvTypes": [
-            "Movie"
+            "NSFW"
         ],
-        "version": 1,
+        "version": 3,
         "internalName": "CornHubProvider",
-        "description": "CornHub - seven adult sites in one extension: MissAV, BestJavPorn, Blacked, NaughtyAmerica, JavGuru, MxPorn, xHamster",
+        "description": "MaxQ Hub - one provider for Eporner, xHamster, MissAV, BestJavPorn, JavGuru and MxPorn, with unified home/search and an always-highest-quality engine",
         "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/CornHubProvider.cs3",
         "name": "CornHubProvider"
     }
