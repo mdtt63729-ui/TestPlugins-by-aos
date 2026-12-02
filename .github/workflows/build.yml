@@ -14,7 +14,7 @@ on:
       - filmyfly-cs3
     paths-ignore:
       - '*.md'
-          - '.github/workflows/**'
+      - '.github/workflows/**'
 
 jobs:
   build:
