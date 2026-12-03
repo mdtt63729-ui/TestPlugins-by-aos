@@ -20,10 +20,45 @@ MaxQHubProvider
 ```
 
 - A failing source produces an empty row/result; the rest keep working.
-- Search has an 8 s per-source timeout and runs concurrently.
+- Search has a 6 s per-source timeout and runs concurrently.
+- Home row requests have a 6 s timeout and a 2-minute in-memory cache, so
+  going back to home is instant instead of re-fetching every source.
 - Every emitted link is de-duplicated, filtered by `minQuality` and sorted
   **highest first** before the player sees it.
 - `strictMax` (off by default) emits only the single best link.
+
+## Home rows (34)
+
+Order is intentional: the first rows are the freshest and the most watched /
+best-liked videos.
+
+1. **Trending first:** xHamster Latest, xHamster Most Viewed, xHamster Best
+   Rated, MxPorn Latest, Eporner Most Recent, Eporner Most Viewed, Eporner Top
+   Rated
+2. **Indian / Desi:** `Indian • All Sources`, `Desi • All Sources`
+   (cross-source over Eporner + xHamster + MxPorn)
+3. **xHamster (14, the largest set):** Latest, Most Viewed, Best Rated plus
+   Japanese, Indian, Desi, Bangladeshi, Pakistani, Bhabhi, Hindi, Tamil,
+   Punjabi, MILF, Anal, Big Tits. Category rows use `/best`, xHamster's
+   most-watched / highest-rated ordering.
+4. **MissAV (2):** New, Release
+5. **BestJavPorn (2):** Latest, Uncensored
+6. **JavGuru (1):** Latest
+7. **Eporner tags (5):** Indian, MILF, Anal, 4K, Big Tits
+8. **MxPorn (3):** Bhabhi, Desi Flix, Desi Prime
+
+Search merges every source but puts **xHamster results first, then MxPorn**,
+then the remaining sources.
+
+## Thumbnails
+
+Listing posters are upgraded to the largest frame the host serves:
+
+- **xHamster:** `_240`/`_450` -> `_1000` (the maximum; higher sizes return 403)
+- **Eporner:** `thumbs/.../id/frame_360.jpg` -> `imggen.eporner.com/id/1920/1080/frame.jpg`
+- **WordPress sources** (MxPorn, BestJavPorn, JavGuru): `-300x169` resized
+  suffix removed, pointing at the original full-resolution upload.
+- Detail pages use the same upgrader for poster/background.
 
 ## Active sources (6)
 

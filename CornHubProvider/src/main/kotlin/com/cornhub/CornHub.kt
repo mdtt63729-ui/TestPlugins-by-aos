@@ -86,7 +86,7 @@ internal fun decodeBase64(value: String): String? = runCatching {
 
 private val packerRegex = Regex(
     """eval\(function\(p,a,c,k,e,d\)\{.*?\}\('(.*?)',(\d+),(\d+),'(.*?)'\.split\('\|'\)""",
-    setOf(RegexOption.DOT_MATCHES_ALL),
+    setOf(RegexOption.DOTALL),
 )
 
 /**

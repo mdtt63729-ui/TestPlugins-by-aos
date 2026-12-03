@@ -43,8 +43,9 @@ class XHamsterProvider : MainAPI() {
     override val supportedTypes = setOf(TvType.Movie)
 
     override val mainPage = mainPageOf(
-        "/newest" to "Newest",
-        "/best" to "Best",
+        "/newest" to "Latest",
+        "/most-viewed" to "Most Viewed",
+        "/best" to "Best Rated",
         "/categories/anal" to "Anal",
         "/categories/asian" to "Asian",
         "/categories/milf" to "MILF",

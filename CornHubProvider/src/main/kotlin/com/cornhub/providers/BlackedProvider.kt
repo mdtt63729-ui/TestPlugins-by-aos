@@ -167,7 +167,7 @@ class BlackedProvider : MainAPI() {
     private fun videoJson(html: String): JSONObject? = runCatching {
         val raw = Regex(
             """<script id="__NEXT_DATA__"[^>]*>(.*?)</script>""",
-            setOf(RegexOption.DOT_MATCHES_ALL),
+            setOf(RegexOption.DOTALL),
         ).find(html)?.groupValues?.get(1) ?: return null
         JSONObject(raw).getJSONObject("props").getJSONObject("pageProps")
             .getJSONObject("video")
