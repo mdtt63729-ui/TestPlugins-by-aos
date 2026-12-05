@@ -106,7 +106,7 @@ class XHamsterProvider : MainAPI() {
         var found = false
         val emitted = HashSet<String>()
 
-        fun emit(url: String, quality: Int) {
+        suspend fun emit(url: String, quality: Int) {
             if (!emitted.add(url)) return
             val resolved = quality.takeIf { it > 0 } ?: qualityFromUrl(url)
             callback(
