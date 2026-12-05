@@ -97,6 +97,7 @@ class MxPornProvider : MainAPI() {
                     type = ExtractorLinkType.VIDEO,
                 ) {
                     this.quality = quality
+                    this.referer = data
                     this.headers = mapOf("Referer" to data, "User-Agent" to UA)
                 }
             )

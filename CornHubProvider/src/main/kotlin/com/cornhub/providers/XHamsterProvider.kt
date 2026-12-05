@@ -4,6 +4,7 @@ import com.cornhub.UA
 import com.cornhub.absoluteUrl
 import com.cornhub.encodeQuery
 import com.cornhub.extractM3u8
+import com.cornhub.extractMp4
 import com.cornhub.getDoc
 import com.cornhub.getText
 import com.cornhub.jsonArrayAfter
@@ -98,24 +99,99 @@ class XHamsterProvider : MainAPI() {
         callback: (ExtractorLink) -> Unit,
     ): Boolean {
         val html = getText(data) ?: return false
-        val streams = extractM3u8(html).sortedByDescending { qualityFromUrl(it) }
+        // Some mirrors escape slashes inside the embedded player JSON.
+        val normalized = html.replace("\\/", "/")
+        val masters = (extractM3u8(html) + extractM3u8(normalized)).distinct()
+
         var found = false
-        streams.forEach { stream ->
-            val quality = qualityFromUrl(stream)
+        val emitted = HashSet<String>()
+
+        fun emit(url: String, quality: Int) {
+            if (!emitted.add(url)) return
+            val resolved = quality.takeIf { it > 0 } ?: qualityFromUrl(url)
             callback(
                 newExtractorLink(
                     source = name,
-                    name = if (quality > 0) "$name ${quality}p" else name,
-                    url = stream,
+                    name = if (resolved > 0) "$name ${resolved}p" else name,
+                    url = url,
                     type = ExtractorLinkType.M3U8,
                 ) {
-                    this.quality = quality
-                    this.headers = mapOf("Referer" to data, "User-Agent" to UA)
+                    this.quality = resolved
+                    this.referer = data
+                    this.headers = mapOf(
+                        "Referer" to data,
+                        "Origin" to mainUrl,
+                        "User-Agent" to UA,
+                    )
                 }
             )
             found = true
         }
+
+        for (master in masters) {
+            // Expand the master playlist so every resolution is selectable and
+            // the player never has to resolve the variants itself.
+            val variants = expandMaster(master, data)
+            if (variants.isNotEmpty()) {
+                variants.forEach { (url, quality) -> emit(url, quality) }
+            } else {
+                emit(master, qualityFromUrl(master))
+            }
+        }
+
+        if (!found) {
+            // Last resort: some clips expose a direct MP4 instead of HLS.
+            (extractMp4(normalized))
+                .distinct()
+                .forEach { url ->
+                    if (!emitted.add(url)) return@forEach
+                    val quality = qualityFromUrl(url)
+                    callback(
+                        newExtractorLink(
+                            source = name,
+                            name = if (quality > 0) "$name ${quality}p" else name,
+                            url = url,
+                            type = ExtractorLinkType.VIDEO,
+                        ) {
+                            this.quality = quality
+                            this.referer = data
+                            this.headers = mapOf(
+                                "Referer" to data,
+                                "User-Agent" to UA,
+                            )
+                        }
+                    )
+                    found = true
+                }
+        }
+
         return found
+    }
+
+    /** Reads a master playlist and returns absolute variant URLs + heights. */
+    private suspend fun expandMaster(master: String, referer: String): List<Pair<String, Int>> {
+        val body = getText(master, referer) ?: return emptyList()
+        if (!body.contains("#EXT-X-STREAM-INF")) return emptyList()
+
+        val lines = body.lines().map { it.trim() }
+        val out = mutableListOf<Pair<String, Int>>()
+        for (index in lines.indices) {
+            val line = lines[index]
+            if (!line.startsWith("#EXT-X-STREAM-INF")) continue
+            val height = Regex("""RESOLUTION=\d+x(\d+)""")
+                .find(line)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+            val next = lines.getOrNull(index + 1) ?: continue
+            if (next.isEmpty() || next.startsWith("#")) continue
+            out.add(resolveVariant(master, next) to height)
+        }
+        return out
+    }
+
+    private fun resolveVariant(master: String, variant: String): String = when {
+        variant.startsWith("http://") || variant.startsWith("https://") -> variant
+        variant.startsWith("/") -> master.substringBefore("//") + "//" +
+            master.substringAfter("//").substringBefore("/") + variant
+        else -> master.substringBeforeLast('/') + "/" + variant
     }
 
     private fun parseListing(html: String): List<SearchResponse> {

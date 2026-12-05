@@ -27,28 +27,42 @@ MaxQHubProvider
   **highest first** before the player sees it.
 - `strictMax` (off by default) emits only the single best link.
 
-## Home rows (34)
+## Home rows (35)
 
 Order is intentional: the first rows are the freshest and the most watched /
 best-liked videos.
 
-1. **Trending first:** xHamster Latest, xHamster Most Viewed, xHamster Best
-   Rated, MxPorn Latest, Eporner Most Recent, Eporner Most Viewed, Eporner Top
-   Rated
-2. **Indian / Desi:** `Indian • All Sources`, `Desi • All Sources`
+1. **Mixed newest:** `Latest • xHamster + MxPorn` — cards from both sites
+   interleaved on the very first row
+2. **Trending:** xHamster Latest, xHamster Most Viewed, xHamster Best Rated,
+   MxPorn Latest, Eporner Most Recent, Eporner Most Viewed, Eporner Top Rated
+3. **Indian / Desi:** `Indian • All Sources`, `Desi • All Sources`
    (cross-source over Eporner + xHamster + MxPorn)
-3. **xHamster (14, the largest set):** Latest, Most Viewed, Best Rated plus
-   Japanese, Indian, Desi, Bangladeshi, Pakistani, Bhabhi, Hindi, Tamil,
-   Punjabi, MILF, Anal, Big Tits. Category rows use `/best`, xHamster's
-   most-watched / highest-rated ordering.
-4. **MissAV (2):** New, Release
-5. **BestJavPorn (2):** Latest, Uncensored
-6. **JavGuru (1):** Latest
-7. **Eporner tags (5):** Indian, MILF, Anal, 4K, Big Tits
-8. **MxPorn (3):** Bhabhi, Desi Flix, Desi Prime
+4. **xHamster (14):** Latest, Most Viewed, Best Rated plus Japanese, Indian,
+   Desi, Bangladeshi, Pakistani, Bhabhi, Hindi, Tamil, Punjabi, MILF, Anal,
+   Big Tits. Category rows use `/best`, xHamster's most-watched ordering.
+5. **MissAV (2):** New, Release
+6. **BestJavPorn (2):** Latest, Uncensored
+7. **JavGuru (1):** Latest
+8. **Eporner tags (5):** Indian, MILF, Anal, 4K, Big Tits
+9. **MxPorn (3):** Bhabhi, Desi Flix, Desi Prime
+
+**More cards per row:** xHamster rows merge 2-3 site pages into one home page,
+so a single row can show 90-140 videos instead of ~45. The mixed row merges
+xHamster + MxPorn newest.
 
 Search merges every source but puts **xHamster results first, then MxPorn**,
 then the remaining sources.
+
+## Playback safety
+
+- `minQuality` is a preference, not a hard block. If a clip only exists below
+  the floor (common for older free xHamster videos), the best available link is
+  emitted instead of an empty source list.
+- xHamster master playlists are expanded into one link per resolution
+  (480p/240p/144p) with `Referer` + `Origin` headers, and direct MP4 is used as
+  a fallback if HLS is missing.
+- MxPorn direct MP4 links carry the page as `Referer`.
 
 ## Thumbnails
 
@@ -103,6 +117,17 @@ Local build, if a full JDK + Android SDK is available:
 ```
 
 Output: `CornHubProvider/build/*.cs3`.
+
+### If the extension shows no rows
+
+1. Open the GitHub Actions run and confirm it is green. A red run means the
+   `.cs3` on the `builds` branch is still the old one.
+2. In CloudStream, remove the old extension, then install the freshly built
+   `.cs3` (version must be 7).
+3. Make sure Settings -> Providers -> **Show NSFW** is enabled.
+4. If rows appear but playback fails, open one video and check that its source
+   list is not empty. The quality floor now falls back to the best available
+   link instead of returning nothing.
 
 ## Install
 

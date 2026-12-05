@@ -1,7 +1,7 @@
-version = 6
+version = 7
 
 cloudstream {
-    description = "MaxQ Hub - one provider for Eporner, xHamster, MissAV, BestJavPorn, JavGuru and MxPorn: 34 rows led by latest/most-viewed/best-rated, xHamster+MxPorn first in search, max-resolution thumbnails and an always-highest-quality engine"
+    description = "MaxQ Hub - one provider for Eporner, xHamster, MissAV, BestJavPorn, JavGuru and MxPorn: mixed xHamster+MxPorn latest row, 3-page rows with more cards, xHamster-first search, max thumbnails and a never-empty quality fallback"
     authors = listOf("Kai")
     status = 1
     tvTypes = listOf("NSFW")
