@@ -1,10 +1,10 @@
 [
   {
     "iconUrl": "https://www.google.com/s2/favicons?domain=missav.live&sz=128",
-    "fileHash": "sha256-041790920cfe0bb300cadccd4e1fbedd45c1108a37f7abf65b85283fb43163bf",
+    "fileHash": "sha256-c76ac2bc42e808ed36e76337c517e9746f23bdfcc7a98e66affb138e314875e6",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/mdtt63729-ui/TestPlugins-by-aos",
-    "fileSize": 94220,
+    "fileSize": 102231,
     "status": 1,
     "language": "en",
     "authors": [
@@ -13,9 +13,9 @@
     "tvTypes": [
       "NSFW"
     ],
-    "version": 6,
+    "version": 7,
     "internalName": "CornHubProvider",
-    "description": "MaxQ Hub - one provider for Eporner, xHamster, MissAV, BestJavPorn, JavGuru and MxPorn: 34 rows led by latest/most-viewed/best-rated, xHamster+MxPorn first in search, max-resolution thumbnails and an always-highest-quality engine",
+    "description": "MaxQ Hub - one provider for Eporner, xHamster, MissAV, BestJavPorn, JavGuru and MxPorn: mixed xHamster+MxPorn latest row, 3-page rows with more cards, xHamster-first search, max thumbnails and a never-empty quality fallback",
     "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/CornHubProvider.cs3",
     "name": "CornHubProvider"
   },
