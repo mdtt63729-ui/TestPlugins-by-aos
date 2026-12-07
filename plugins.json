@@ -61,10 +61,10 @@
   },
   {
     "iconUrl": "https://pbcdn.aoneroom.com/image/2026/01/27/d0afc52be1b6f93d5c9a70f9105f3a37.jpg",
-    "fileHash": "sha256-ea6c7c3d7b898913334a897d7ca2f75cf27d06872d2f9826b8d8db7c131c7f70",
+    "fileHash": "sha256-c9ed7312f085d3e4987b6c29c05bbe25c36ed77ca6e592461b0298ebe17b62ea",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/mdtt63729-ui/TestPlugins-by-aos",
-    "fileSize": 46080,
+    "fileSize": 55873,
     "status": 1,
     "language": "en",
     "authors": [
@@ -74,7 +74,7 @@
       "Movie",
       "TvSeries"
     ],
-    "version": 3,
+    "version": 5,
     "internalName": "MovieBoxProvider",
     "description": "MovieBox India - movies & TV series (CNCVerse-style H5 API)",
     "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/MovieBoxProvider.cs3",
