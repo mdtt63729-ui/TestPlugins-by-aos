@@ -60,6 +60,28 @@
     "name": "FilmyZilla"
   },
   {
+    "iconUrl": "https://fcn.flwok.com/movieType/movie.webp",
+    "fileHash": "sha256-e2649a79faa01fee56ba6542243b19c2b3faf6aeb310f8057b39a825202c8287",
+    "apiVersion": 1,
+    "repositoryUrl": "https://github.com/mdtt63729-ui/TestPlugins-by-aos",
+    "fileSize": 39872,
+    "status": 1,
+    "language": "en",
+    "authors": [
+      "Kai"
+    ],
+    "tvTypes": [
+      "Movie",
+      "TvSeries",
+      "Anime"
+    ],
+    "version": 1,
+    "internalName": "FlixFoxProvider",
+    "description": "FlixFox India - movies, TV shows, anime, reality & short dramas with Hindi/Tamil/Telugu audio",
+    "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/FlixFoxProvider.cs3",
+    "name": "FlixFoxProvider"
+  },
+  {
     "iconUrl": "https://pbcdn.aoneroom.com/image/2026/01/27/d0afc52be1b6f93d5c9a70f9105f3a37.jpg",
     "fileHash": "sha256-c1fa5b3d4512897e3ca682db78c79152e776071e51683bb8ee5ce29fe4b5d234",
     "apiVersion": 1,
