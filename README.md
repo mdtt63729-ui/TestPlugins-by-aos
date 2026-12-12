@@ -1,58 +1,42 @@
-**⚠️ This is currently under development, dont use it yet if you're not comfortable with constantly merging new changes**
+# CloudStream All-in-One
 
-# `Cloudstream3 Plugin Repo Template`
+`AllProviders` builds one `.cs3` plugin that registers six CloudStream provider APIs in a single install.
 
-Template for a [Cloudstream3](https://github.com/recloudstream) plugin repo
+## Included providers
 
-**⚠️ Make sure you check "Include all branches" when using this template**
+| Provider | Source | Coverage |
+|---|---|---|
+| UHDMovies+ | `com.uhdmovies` | Movies and series, including available 4K/1080p streams |
+| MovieBox | `com.moviebox` | Movies and series |
+| MaxQ Hub | `com.maxq.hub` | Eporner, xHamster, MissAV, BestJavPorn, JavGuru and MxPorn (adult/NSFW sources) |
+| FilmyFly | `com.filmyfly` | Movies and series |
+| FilmyZilla | `com.filmyzilla` | Movies and series |
+| FlixFox | `com.flixfox` | Indian movies, series and anime |
 
- 
-## Getting started with writing your first plugin
+`AllProviders/src/main/kotlin/com/allinone/AllPlugin.kt` registers these six provider APIs. MaxQ Hub includes adult content; see the note below.
 
-This template includes 1 example plugin.
+## Build
 
-1. Open the root build.gradle.kts, read the comments and replace all the placeholders
-2. Familiarize yourself with the project structure. Most files are commented
-3. Build or deploy your first plugin using:
-   - Windows: `.\gradlew.bat ExampleProvider:make` or `.\gradlew.bat ExampleProvider:deployWithAdb`
-   - Linux & Mac: `./gradlew ExampleProvider:make` or `./gradlew ExampleProvider:deployWithAdb`
+Use JDK 17 and Android SDK 35, then run from the repository root:
 
+```bash
+./gradlew :AllProviders:make
+```
 
-## Granting All Files Access on Newer Android Devices
+The artifact is generated under `AllProviders/build/`. Pushing source changes to `master` runs the repository's existing GitHub Actions workflow, which builds the plugin and merges its manifest entry into the shared `builds/plugins.json` index.
 
-For local plugin testing, you need to grant the app "All Files Access" on newer Android devices (Android 11 and above). Here’s how to do it:
+## Install from the shared repository
 
-### Using ADB
+Add the repository using its `repo.json` entrypoint:
 
-* `adb shell appops set --uid PACKAGE_NAME MANAGE_EXTERNAL_STORAGE allow`
-* Replace `PACKAGE_NAME` with the name of the package for the Cloudstream3 version you are using:
-   - debug: `com.lagradost.cloudstream3.prerelease.debug`
-   - prerelease: `com.lagradost.cloudstream3.prerelease`
-   - stable: `com.lagradost.cloudstream3`
+`https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/master/repo.json`
 
-### Manually
+The shared plugin index is:
 
-1. **Open Settings**: Go to your device’s Settings menu.
+`https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/plugins.json`
 
-2. **Navigate to Special Access**:
-   - Tap on "Apps & notifications" or "Apps".
-   - Select "Special app access" or "Special access".
+The existing merge workflow preserves previously published plugins and adds `AllProviders` as another entry; it does not remove the standalone provider artifacts already in the shared index.
 
-3. **Select All Files Access**:
-   - Tap on "All files access".
-   - It may be under the three vertical dots menu towards the top of the screen.
+## Adult-content notice
 
-4. **Grant Access to the App**: Find the app in the list and tap on it to toggle it, if it is not already enabled.
-
-6. **Restart the App**: Close and reopen the app to apply the changes.
-
-
-## License
-
-Everything in this repo is released into the public domain. You may use it however you want with no conditions whatsoever
-
-
-## Attribution
-
-This template as well as the gradle plugin and the whole plugin system is **heavily** based on [Aliucord](https://github.com/Aliucord).
-*Go use it, it's a great mobile discord client mod!*
+MaxQ Hub exposes adult/NSFW sources. The provider code does not implement a separate age-verification gate; use only where lawful and age-appropriate, and rely on the CloudStream app's controls where available.
