@@ -1,5 +1,29 @@
 [
   {
+    "iconUrl": "https://fcn.flwok.com/movieType/movie.webp",
+    "fileHash": "sha256-191dd06b6a4c407b96e78d2f5efc5f88bf34a30506c021b0fd916b566b149154",
+    "apiVersion": 1,
+    "repositoryUrl": "https://github.com/mdtt63729-ui/TestPlugins-by-aos",
+    "fileSize": 224364,
+    "status": 1,
+    "language": "en",
+    "authors": [
+      "aos",
+      "Kai"
+    ],
+    "tvTypes": [
+      "Movie",
+      "TvSeries",
+      "Anime",
+      "NSFW"
+    ],
+    "version": 1,
+    "internalName": "AllProviders",
+    "description": "All-in-One: UHDMovies+ (4K), MovieBox, MaxQ Hub, FilmyFly, FilmyZilla, FlixFox - single install",
+    "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/AllProviders.cs3",
+    "name": "AllProviders"
+  },
+  {
     "iconUrl": "https://www.google.com/s2/favicons?domain=missav.live&sz=128",
     "fileHash": "sha256-c76ac2bc42e808ed36e76337c517e9746f23bdfcc7a98e66affb138e314875e6",
     "apiVersion": 1,
