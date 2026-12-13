@@ -93,29 +93,37 @@ class FlixFoxProvider : MainAPI() {
         )
 
         /**
-         * One "Top 10" shelf from the app's own catalogue
-         * (`getMovieTypeTagRank`). Unlike the international/dubbed feed these
-         * shelves carry the real Indian originals and include `countries`.
+         * One shelf from the app's own catalogue (`getMovieTypeTagRank`).
+         * Unlike the international/dubbed feed these shelves carry the real
+         * Indian originals and include `countries`.
+         *
+         * `rowTitle` non-null means the shelf is also rendered as its own row
+         * on the home page (exactly like the real app). Every shelf is used to
+         * build the content pool.
          */
-        private data class RankShelf(val movieType: Int, val tagId: Long? = null)
+        private data class Shelf(
+            val movieType: Int,
+            val tagId: Long? = null,
+            val rowTitle: String? = null,
+        )
 
-        private val RANK_SHELVES = listOf(
-            RankShelf(2),                    // Top movies
-            RankShelf(1),                    // Top web series
-            RankShelf(2, 1003L),             // Action
-            RankShelf(2, 1006L),             // Comedy
-            RankShelf(2, 1005L),             // Thriller
-            RankShelf(2, 1007L),             // Romance
-            RankShelf(2, 1011L),             // Crime
-            RankShelf(2, 5820275802491904L), // Horror
-            RankShelf(2, 1001L),             // Science fiction
-            RankShelf(2, 1004L),             // Drama
-            RankShelf(1, 1006L),             // Comedy series
-            RankShelf(1, 1004L),             // Drama series
-            RankShelf(3, 1004L),             // Reality shows
-            RankShelf(4, 1004L),             // Short dramas
-            RankShelf(5, 8702164779707392L), // Animation
-            RankShelf(5, 1008L),             // Cartoon
+        private val SHELVES = listOf(
+            Shelf(2, rowTitle = "🔥 Top Movies"),
+            Shelf(1, rowTitle = "📺 Top Web Series"),
+            Shelf(2, 1003L, "💥 Action"),
+            Shelf(2, 1006L, "😂 Comedy"),
+            Shelf(2, 1005L, "🕵️ Thriller"),
+            Shelf(2, 1007L, "❤️ Romance"),
+            Shelf(2, 1011L),                        // Crime
+            Shelf(2, 5820275802491904L, "👻 Horror"),
+            Shelf(2, 1001L),                        // Science fiction
+            Shelf(2, 1004L),                        // Drama
+            Shelf(1, 1006L),                        // Comedy series
+            Shelf(1, 1004L),                        // Drama series
+            Shelf(3, 1004L),                        // Reality shows
+            Shelf(4, 1004L, "📱 Short Dramas"),
+            Shelf(5, 8702164779707392L, "🎨 Animation"),
+            Shelf(5, 1008L, "🧸 Cartoons"),
         )
 
         @Volatile
@@ -314,7 +322,7 @@ class FlixFoxProvider : MainAPI() {
 
     // ----------------------------------------------------------------- pages
 
-    private suspend fun rankShelf(shelf: RankShelf): List<JSONObject> {
+    private suspend fun shelfItems(shelf: Shelf): List<JSONObject> {
         val data = fetchData(
             "/film-api/v1.9.7/movie/getMovieTypeTagRank",
             "movieType=${shelf.movieType}" +
@@ -325,15 +333,20 @@ class FlixFoxProvider : MainAPI() {
     }
 
     /**
-     * The app's Indian catalogue. Every shelf is a fixed top-10 list (the
-     * endpoint ignores `page`), so they are fetched in parallel and merged.
+     * Every shelf is a fixed top-10 list (the endpoint ignores `page`), so they
+     * are fetched once in parallel and reused both for the home rows and for
+     * the content pool.
      */
-    private suspend fun rankPool(): List<JSONObject> = coroutineScope {
-        RANK_SHELVES.map { shelf -> async { rankShelf(shelf) } }.awaitAll()
-            .flatten()
-            .filter { it.sid().isNotBlank() }
-            .distinctBy { it.sid() }
+    private suspend fun shelves(): List<Pair<Shelf, List<JSONObject>>> = coroutineScope {
+        SHELVES.map { shelf -> async { shelf to shelfItems(shelf) } }.awaitAll()
     }
+
+    /** One page of the paged catalogue (19k+ titles, 100 per request). */
+    private suspend fun catalogPage(page: Int, size: Int = 100): List<JSONObject> =
+        fetchData(
+            "/film-api/v1.1.0/movie/getMovieBySearchCondition",
+            "page=$page&size=$size",
+        )?.arr("rows") ?: emptyList()
 
     // ----------------------------------------------------- language helpers
 
@@ -395,22 +408,23 @@ class FlixFoxProvider : MainAPI() {
         optString("id").ifBlank { optString("redirectId") }
 
     /**
-     * Pool for one home page: the app's Indian shelves (page 1 only), trending,
-     * catalog, premium and short dramas, all filtered to Hindi/Bengali audio.
-     * India-produced titles are sorted to the front so the home feed looks like
-     * the real app instead of a wall of foreign dubs.
+     * Pool for one home page: two full catalogue pages (100 titles each) plus
+     * premium, short dramas, trending and the app's shelves on page 1. All
+     * filtered to Hindi/Bengali audio, with Bangladesh productions dropped and
+     * India-produced titles sorted first.
      */
-    private suspend fun homePool(page: Int): List<JSONObject> = coroutineScope {
-        val catalog = async {
-            fetchData("/film-api/v1.1.0/movie/getMovieBySearchCondition", "page=$page&size=20")
-                ?.arr("rows") ?: emptyList()
-        }
+    private suspend fun homePool(
+        page: Int,
+        shelved: List<Pair<Shelf, List<JSONObject>>>? = null,
+    ): List<JSONObject> = coroutineScope {
+        val catalogA = async { catalogPage(page * 2 - 1) }
+        val catalogB = async { catalogPage(page * 2) }
         val premium = async {
-            fetchData("/film-api/v1.7.0/movie/getByPremium", "page=$page&size=20")
+            fetchData("/film-api/v1.7.0/movie/getByPremium", "page=$page&size=50")
                 ?.arr("rows") ?: emptyList()
         }
         val short = async {
-            fetchData("/film-api/v1.8.7/category/getShortShowContent", "page=$page&size=20")
+            fetchData("/film-api/v1.8.7/category/getShortShowContent", "page=$page&size=50")
                 ?.arr("rows") ?: emptyList()
         }
         val trending = if (page <= 1) async {
@@ -419,9 +433,13 @@ class FlixFoxProvider : MainAPI() {
                 ?.objects()
                 ?: emptyList()
         } else null
-        val ranks = if (page <= 1) async { rankPool() } else null
+        val ranks = if (page <= 1) {
+            async { (shelved ?: shelves()).flatMap { it.second } }
+        } else {
+            null
+        }
 
-        val all = catalog.await() + premium.await() + short.await() +
+        val all = catalogA.await() + catalogB.await() + premium.await() + short.await() +
             (trending?.await() ?: emptyList()) + (ranks?.await() ?: emptyList())
 
         all.filter { it.isHindiBengali() }
@@ -436,8 +454,23 @@ class FlixFoxProvider : MainAPI() {
 
     // ----------------------------------------------------------------- pages
 
-    private suspend fun homePage(page: Int): HomePageResponse {
-        val pool = homePool(page)
+    /**
+     * Page 1 mirrors the real app: one row per shelf (Top Movies, Top Series,
+     * Action, Comedy, Thriller, Romance, Horror, Short Dramas, Animation,
+     * Cartoons) plus Upcoming and the language rows. Later pages stream the
+     * paged catalogue so the user can keep scrolling through everything.
+     */
+    private suspend fun homePage(page: Int): HomePageResponse = coroutineScope {
+        val shelved = if (page <= 1) shelves() else emptyList()
+        val poolTask = async { homePool(page, shelved) }
+        val shelfRows = shelved
+            .mapNotNull { (shelf, items) ->
+                val title = shelf.rowTitle ?: return@mapNotNull null
+                title to items.filter { !it.isBangladeshi() }.responses()
+            }
+            .filter { it.second.isNotEmpty() }
+
+        val pool = poolTask.await()
         val cartoons = pool.filter { it.isCartoon() }
         val cartoonIds = cartoons.map { it.sid() }.toSet()
         val hindi = pool.filter { it.hasLang("Hindi") && it.sid() !in cartoonIds }
@@ -448,13 +481,18 @@ class FlixFoxProvider : MainAPI() {
         if (page <= 1) {
             upcomingShelf(pool).responses().takeIf { it.isNotEmpty() }
                 ?.let { rows += HomePageList("⏳ Upcoming • India", it) }
+            shelfRows.forEach { (title, items) -> rows += HomePageList(title, items) }
         }
-        hindi.responses().takeIf { it.isNotEmpty() }?.let { rows += HomePageList("Hindi", it) }
-        bengali.responses().takeIf { it.isNotEmpty() }?.let { rows += HomePageList("Bengali", it) }
-        cartoons.responses().takeIf { it.isNotEmpty() }?.let { rows += HomePageList("Cartoons", it) }
-        others.responses().takeIf { it.isNotEmpty() }?.let { rows += HomePageList("Others", it) }
+        hindi.responses().takeIf { it.isNotEmpty() }?.let { rows += HomePageList("🎬 Hindi", it) }
+        bengali.responses().takeIf { it.isNotEmpty() }
+            ?.let { rows += HomePageList("🎬 Bengali", it) }
+        cartoons.responses().takeIf { it.isNotEmpty() }
+            ?.let { rows += HomePageList("🧸 Cartoons", it) }
+        others.responses().takeIf { it.isNotEmpty() }
+            ?.let { rows += HomePageList("🌏 Others", it) }
 
-        return newHomePageResponse(rows, pool.isNotEmpty())
+        // Keep paging until the catalogue and the shelves run dry.
+        newHomePageResponse(rows, pool.isNotEmpty())
     }
 
     /**
