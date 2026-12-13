@@ -1,10 +1,10 @@
 [
   {
     "iconUrl": "https://fcn.flwok.com/movieType/movie.webp",
-    "fileHash": "sha256-dd5398c2bf8e4ce99d7bfd5868b612a9b9a03a1d384dcf739b697bba247fdd87",
+    "fileHash": "sha256-91c64546558fee0ffb94d229d40007bf79abb3ab13e7586258aee971da8fd7bb",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/mdtt63729-ui/TestPlugins-by-aos",
-    "fileSize": 230842,
+    "fileSize": 233983,
     "status": 1,
     "language": "en",
     "authors": [
@@ -17,7 +17,7 @@
       "Anime",
       "NSFW"
     ],
-    "version": 5,
+    "version": 6,
     "internalName": "AllProviders",
     "description": "All-in-One: UHDMovies+ (4K), MovieBox, MaxQ Hub, FilmyFly, FilmyZilla, FlixFox - single install",
     "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/AllProviders.cs3",
