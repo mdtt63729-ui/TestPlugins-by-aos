@@ -120,12 +120,15 @@ class FlixFoxProvider : MainAPI() {
     override val hasDownloadSupport = true
     override val supportedTypes = setOf(TvType.Movie, TvType.TvSeries, TvType.Anime)
 
+    // Home rows: Hindi -> Bengali -> Cartoons -> Others.
+    // Every row is filtered to content whose `languages` list contains Hindi
+    // or Bengali, so English/other-language titles never reach the home feed.
     override val mainPage = mainPageOf(
         "home" to "Home",
-        "trending" to "Trending",
-        "premium" to "Premium",
-        "short" to "Short Dramas",
-        "catalog" to "All Movies & Shows",
+        "hindi" to "Hindi",
+        "bengali" to "Bengali",
+        "cartoons" to "Cartoons",
+        "others" to "Others",
     )
 
     // ------------------------------------------------------------- transport
@@ -298,9 +301,11 @@ class FlixFoxProvider : MainAPI() {
     }
 
     private suspend fun trending(): List<SearchResponse> =
-        fetchArray("/film-api/v2.0.0/movie/getSearchRank", "page=1&perPage=20")
-            .objects()
-            .mapNotNull { it.toSearchResponse() }
+        fetchObject("/film-api/v2.0.0/movie/getSearchRank", "page=1&perPage=20")
+            ?.optJSONArray("data")
+            ?.objects()
+            ?.mapNotNull { it.toSearchResponse() }
+            ?: emptyList()
 
     private suspend fun listRows(path: String, page: Int): List<SearchResponse> {
         val data = fetchData(path, "page=$page&size=20") ?: return emptyList()
@@ -323,77 +328,113 @@ class FlixFoxProvider : MainAPI() {
         }.awaitAll().filterNotNull()
     }
 
-    private suspend fun homePage(page: Int): HomePageResponse = coroutineScope {
-        val rows = mutableListOf<HomePageList>()
+    // ----------------------------------------------------- language helpers
 
-        if (page <= 1) {
-            val trendingJob = async { trending() }
-            val premiumJob = async { listRows("/film-api/v1.7.0/movie/getByPremium", 1) }
-            val shortJob = async {
-                listRows("/film-api/v1.8.7/category/getShortShowContent", 1)
-            }
-            val catalogJob = async {
-                listRows("/film-api/v1.1.0/movie/getMovieBySearchCondition", 1)
-            }
-            val tagsJob = async { tagRows() }
+    private fun JSONObject.langs(): List<String> =
+        optJSONArray("languages")?.let { arr ->
+            (0 until arr.length())
+                .mapNotNull { i -> arr.optString(i).takeIf { it.isNotBlank() } }
+        } ?: emptyList()
 
-            trendingJob.await().takeIf { it.isNotEmpty() }?.let {
-                rows += HomePageList("🔥 Trending Now", it)
-            }
-            premiumJob.await().takeIf { it.isNotEmpty() }?.let {
-                rows += HomePageList("⭐ Premium", it)
-            }
-            shortJob.await().takeIf { it.isNotEmpty() }?.let {
-                rows += HomePageList("📱 Short Dramas", it)
-            }
-            rows += tagsJob.await()
-            catalogJob.await().takeIf { it.isNotEmpty() }?.let {
-                rows += HomePageList("🎬 Latest Movies & Shows", it)
-            }
-        } else {
-            val catalogJob = async {
-                listRows("/film-api/v1.1.0/movie/getMovieBySearchCondition", page)
-            }
-            val premiumJob = async { listRows("/film-api/v1.7.0/movie/getByPremium", page) }
-            val shortJob = async {
-                listRows("/film-api/v1.8.7/category/getShortShowContent", page)
-            }
+    private fun JSONObject.hasLang(lang: String): Boolean =
+        langs().any { it.equals(lang, true) }
 
-            catalogJob.await().takeIf { it.isNotEmpty() }?.let {
-                rows += HomePageList("🎬 Movies & Shows • Page $page", it)
-            }
-            premiumJob.await().takeIf { it.isNotEmpty() }?.let {
-                rows += HomePageList("⭐ Premium • Page $page", it)
-            }
-            shortJob.await().takeIf { it.isNotEmpty() }?.let {
-                rows += HomePageList("📱 Short Dramas • Page $page", it)
-            }
+    private fun JSONObject.isHindiBengali(): Boolean =
+        hasLang("Hindi") || hasLang("Bengali")
+
+    private fun JSONObject.isCartoon(): Boolean {
+        if (optInt("movieType", 0) == 5) return true
+        val tags = optJSONArray("tags") ?: return false
+        return (0 until tags.length()).any { i ->
+            val t = tags.optString(i).lowercase()
+            t.contains("anim") || t.contains("cartoon")
         }
+    }
 
-        newHomePageResponse(rows, rows.isNotEmpty())
+    private fun JSONObject.sid(): String =
+        optString("id").ifBlank { optString("redirectId") }
+
+    /**
+     * Pool for one home page: trending + anime (page 1 only), catalog, premium
+     * and short dramas, all filtered to Hindi/Bengali audio.
+     */
+    private suspend fun homePool(page: Int): List<JSONObject> = coroutineScope {
+        val catalog = async {
+            fetchData("/film-api/v1.1.0/movie/getMovieBySearchCondition", "page=$page&size=20")
+                ?.arr("rows") ?: emptyList()
+        }
+        val premium = async {
+            fetchData("/film-api/v1.7.0/movie/getByPremium", "page=$page&size=20")
+                ?.arr("rows") ?: emptyList()
+        }
+        val short = async {
+            fetchData("/film-api/v1.8.7/category/getShortShowContent", "page=$page&size=20")
+                ?.arr("rows") ?: emptyList()
+        }
+        val trending = if (page <= 1) async {
+            fetchObject("/film-api/v2.0.0/movie/getSearchRank", "page=1&perPage=20")
+                ?.optJSONArray("data")
+                ?.objects()
+                ?: emptyList()
+        } else null
+        val anime = if (page <= 1) async {
+            fetchData(
+                "/film-api/v1.9.7/movie/getMovieTypeTagRank",
+                "movieType=5&tagId=1004&page=1&size=20",
+            )?.arr("tagRanks") ?: emptyList()
+        } else null
+
+        val all = catalog.await() + premium.await() + short.await() +
+            (trending?.await() ?: emptyList()) + (anime?.await() ?: emptyList())
+
+        all.filter { it.isHindiBengali() }
+            .filter { it.sid().isNotBlank() }
+            .distinctBy { it.sid() }
+    }
+
+    private fun List<JSONObject>.responses(): List<SearchResponse> =
+        mapNotNull { it.toSearchResponse() }
+
+    // ----------------------------------------------------------------- pages
+
+    private suspend fun homePage(page: Int): HomePageResponse {
+        val pool = homePool(page)
+        val cartoons = pool.filter { it.isCartoon() }
+        val cartoonIds = cartoons.map { it.sid() }.toSet()
+        val hindi = pool.filter { it.hasLang("Hindi") && it.sid() !in cartoonIds }
+        val bengali = pool.filter { it.hasLang("Bengali") && it.sid() !in cartoonIds }
+        val others = (hindi + bengali).distinctBy { it.sid() }
+
+        val rows = mutableListOf<HomePageList>()
+        hindi.responses().takeIf { it.isNotEmpty() }?.let { rows += HomePageList("Hindi", it) }
+        bengali.responses().takeIf { it.isNotEmpty() }?.let { rows += HomePageList("Bengali", it) }
+        cartoons.responses().takeIf { it.isNotEmpty() }?.let { rows += HomePageList("Cartoons", it) }
+        others.responses().takeIf { it.isNotEmpty() }?.let { rows += HomePageList("Others", it) }
+
+        return newHomePageResponse(rows, pool.isNotEmpty())
+    }
+
+    private suspend fun languagePage(label: String, page: Int): HomePageResponse {
+        val items = homePool(page).filter { it.hasLang(label) }.responses()
+        return newHomePageResponse(label, items, items.isNotEmpty())
+    }
+
+    private suspend fun cartoonPage(page: Int): HomePageResponse {
+        val items = homePool(page).filter { it.isCartoon() }.responses()
+        return newHomePageResponse("Cartoons", items, items.isNotEmpty())
+    }
+
+    private suspend fun otherPage(page: Int): HomePageResponse {
+        val items = homePool(page).filter { it.isHindiBengali() }.responses()
+        return newHomePageResponse("Others", items, items.isNotEmpty())
     }
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse =
         when (request.data) {
-            "trending" -> {
-                val items = trending()
-                newHomePageResponse("Trending", items)
-            }
-            "premium" -> {
-                val items = listRows("/film-api/v1.7.0/movie/getByPremium", page)
-                newHomePageResponse("Premium", items, items.isNotEmpty())
-            }
-            "short" -> {
-                val items = listRows("/film-api/v1.8.7/category/getShortShowContent", page)
-                newHomePageResponse("Short Dramas", items, items.isNotEmpty())
-            }
-            "catalog" -> {
-                val items = listRows(
-                    "/film-api/v1.1.0/movie/getMovieBySearchCondition",
-                    page,
-                )
-                newHomePageResponse("All Movies & Shows", items, items.isNotEmpty())
-            }
+            "hindi" -> languagePage("Hindi", page)
+            "bengali" -> languagePage("Bengali", page)
+            "cartoons" -> cartoonPage(page)
+            "others" -> otherPage(page)
             else -> homePage(page)
         }
 

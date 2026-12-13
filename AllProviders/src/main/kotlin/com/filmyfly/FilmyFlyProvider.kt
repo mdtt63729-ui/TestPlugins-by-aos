@@ -72,18 +72,15 @@ class FilmyFlyProvider : MainAPI() {
     override val hasDownloadSupport = true
     override val supportedTypes = setOf(TvType.Movie, TvType.TvSeries)
 
+    // Row order: Hindi rows first, then Cartoons, then the rest.
+    // Foreign-only rows (Hollywood, Marvel, HQ Dubbed, IMDb Top, Anime) are not
+    // on home: home must stay Indian Hindi/Bengali content plus cartoons.
     override val mainPage = mainPageOf(
-        "latest" to "Latest",
-        "webseries" to "Web Series",
-        "bollywood" to "Bollywood",
-        "south" to "South Hindi Dubbed",
-        "hollywood" to "Hollywood Hindi",
-        "punjabi" to "Punjabi",
-        "animation" to "Animation",
-        "anime" to "Anime",
-        "marvel" to "Marvel",
-        "hqdub" to "HQ Dubbed",
-        "imdb" to "IMDb Top",
+        "latest" to "Hindi • Latest",
+        "bollywood" to "Hindi • Bollywood",
+        "south" to "Hindi • South Dubbed",
+        "webseries" to "Hindi • Web Series",
+        "animation" to "Cartoons",
     )
 
     // ------------------------------------------------------------- pages

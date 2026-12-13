@@ -73,16 +73,33 @@ class FilmyZillaProvider : MainAPI() {
     override val hasDownloadSupport = true
     override val supportedTypes = setOf(TvType.Movie, TvType.TvSeries)
 
+    // Row order: Hindi rows first, then Cartoons, then other Indian genres.
     override val mainPage = mainPageOf(
-        "latest" to "Latest Releases",
-        "popular" to "Most Popular",
-        "webseries" to "Web Series",
-        *(GENRES.map { "genre:$it" to it }.toTypedArray())
+        "latest" to "Hindi • Latest",
+        "bollywood" to "Hindi • Bollywood",
+        "south" to "Hindi • South",
+        "webseries" to "Hindi • Web Series",
+        "animation" to "Cartoons",
+        "popular" to "Others • Most Popular",
+        "genre:Drama" to "Others • Drama",
+        "genre:Action" to "Others • Action",
+        "genre:Comedy" to "Others • Comedy",
+        "genre:Thriller" to "Others • Thriller",
+        "genre:Romance" to "Others • Romance",
+        "genre:Horror" to "Others • Horror",
+        "genre:Crime" to "Others • Crime",
     )
 
     // ------------------------------------------------------------- pages
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
+        val simpleGenre = when (request.data) {
+            "bollywood" -> "Bollywood"
+            "south" -> "South"
+            "hollywood" -> "Hollywood"
+            "animation" -> "Animation"
+            else -> null
+        }
         val url = when {
             request.data == "latest" ->
                 "$MAIN/?page=$page&genre=&sort=latest&type=all"
@@ -92,6 +109,11 @@ class FilmyZillaProvider : MainAPI() {
 
             request.data == "webseries" ->
                 "$MAIN/webseries?page=$page&sort=latest&genre=&year="
+
+            simpleGenre != null ->
+                "$MAIN/?page=$page&genre=" +
+                    URLEncoder.encode(simpleGenre, "UTF-8") +
+                    "&sort=latest&type=all"
 
             request.data.startsWith("genre:") ->
                 "$MAIN/?page=$page&genre=" +

@@ -140,11 +140,14 @@ class MovieBoxProvider : MainAPI() {
     override val hasDownloadSupport = true
     override val supportedTypes = setOf(TvType.Movie, TvType.TvSeries)
 
+    // Home rows are ordered exactly as requested:
+    // Hindi -> Bengali -> Cartoons -> Others (only Hindi/Bengali audio).
     override val mainPage = mainPageOf(
         "home" to "Home",
-        "mix" to "Bangla + Hindi",
-        "bangla" to "Bengali",
         "hindi" to "Hindi",
+        "bangla" to "Bengali",
+        "cartoons" to "Cartoons",
+        "others" to "Others",
     )
 
     // --------------------------------------------------------------- signing
@@ -331,9 +334,13 @@ class MovieBoxProvider : MainAPI() {
     private fun JSONObject.subjectType(): TvType =
         if (optInt("subjectType", 1) == 1) TvType.Movie else TvType.TvSeries
 
-    private fun JSONObject.toSearchResponse(): SearchResponse? {
+    private fun JSONObject.toSearchResponse(requireIndian: Boolean = false): SearchResponse? {
         val id = optString("subjectId").takeIf { it.isNotBlank() } ?: return null
         val title = optString("title").ifBlank { optString("name") }.trim().takeIf { it.isNotBlank() } ?: return null
+        // Home must only show Indian content: countryIso = IN. This drops
+        // Bangladeshi films (BD) as well as Hindi/Bengali dubs of US/EU/Asian
+        // movies.
+        if (requireIndian && !isIndian()) return null
         // `Lungi`-type entries advertise a poster but the server has no video at
         // all. Hide them instead of opening a page with zero sources.
         if (has("hasResource") && !optBoolean("hasResource", true)) return null
@@ -346,6 +353,11 @@ class MovieBoxProvider : MainAPI() {
             score = optString("imdbRatingValue").toDoubleOrNull()?.let { Score.from10(it) }
         }
     }
+
+    /** True only for Indian productions, based on the fields H5 returns. */
+    private fun JSONObject.isIndian(): Boolean =
+        optString("countryIso").equals("IN", true) ||
+            optString("countryName").equals("India", true)
 
     private fun parseDuration(value: String): Int? {
         if (value.isBlank()) return null
@@ -364,47 +376,47 @@ class MovieBoxProvider : MainAPI() {
         when (request.data) {
             "bangla" -> languagePage("Bengali dub", "Bengali", page)
             "hindi" -> languagePage("Hindi dub", "Hindi", page)
-            "mix" -> mixedPage(page)
+            "cartoons" -> cartoonPage(page)
+            "others" -> otherPage(page)
             else -> homePage(page)
         }
 
+    /**
+     * Home is a single paged feed so CloudStream's "next page" keeps working.
+     * Row order is fixed: Hindi -> Bengali -> Cartoons -> Others.
+     * Only Hindi-dub and Bengali-dub subjects are used, so no other language
+     * leaks onto the home screen.
+     */
     private suspend fun homePage(page: Int): HomePageResponse {
         val rows = mutableListOf<HomePageList>()
+        val (bangla, hindi, cartoons) = fetchHome(page)
 
-        if (page <= 1) {
-            val data = dataOf("/wefeed-mobile-bff/tab-operating?page=1&tabId=0&version=")
-            data?.arr("items")?.forEach { section ->
-                var title = section.optString("title").trim().ifBlank { "More" }
-                if (title.equals("banner", ignoreCase = true)) title = "🔥Top Picks"
-                val subjects = when (section.optString("type")) {
-                    "SUBJECTS_MOVIE" -> section.arr("subjects")
-                    "BANNER" -> section.optJSONObject("banner")?.arr("banners")
-                        ?.mapNotNull { it.optJSONObject("subject") } ?: emptyList()
-                    "CUSTOM" -> section.optJSONObject("customData")?.arr("items")
-                        ?.mapNotNull { it.optJSONObject("subject") } ?: emptyList()
-                    else -> emptyList()
-                }
-                val list = subjects.mapNotNull { it.toSearchResponse() }
-                if (list.isNotEmpty()) rows += HomePageList(title, list)
-            }
-        }
+        hindi.takeIf { it.isNotEmpty() }?.let { rows += HomePageList("Hindi", it) }
+        bangla.takeIf { it.isNotEmpty() }?.let { rows += HomePageList("Bengali", it) }
+        cartoons.takeIf { it.isNotEmpty() }?.let { rows += HomePageList("Cartoons", it) }
 
-        // Home page 2+ becomes a paged Hindi/Bangla feed, because tab-operating
-        // itself ignores the page parameter.
-        val feedPage = if (page <= 1) 1 else page
-        val (bangla, hindi) = fetchBoth(feedPage)
-        if (page <= 1) {
-            interleave(bangla, hindi).take(30).takeIf { it.isNotEmpty() }?.let {
-                rows += HomePageList("🎬 Bangla + Hindi", it)
-            }
-        } else {
-            interleave(bangla, hindi).takeIf { it.isNotEmpty() }?.let {
-                rows += HomePageList("🎬 Bangla + Hindi", it)
-            }
-            bangla.takeIf { it.isNotEmpty() }?.let { rows += HomePageList("Bengali", it) }
-            hindi.takeIf { it.isNotEmpty() }?.let { rows += HomePageList("Hindi", it) }
-        }
-        return newHomePageResponse(rows, bangla.isNotEmpty() || hindi.isNotEmpty())
+        val cartoonIds = cartoons.mapNotNull { it.url }.toSet()
+        interleave(hindi, bangla)
+            .filterNot { it.url in cartoonIds }
+            .distinctBy { it.url }
+            .takeIf { it.isNotEmpty() }
+            ?.let { rows += HomePageList("Others", it) }
+
+        return newHomePageResponse(rows, rows.isNotEmpty())
+    }
+
+    private suspend fun cartoonPage(page: Int): HomePageResponse {
+        val items = cartoons(page)
+        return newHomePageResponse("Cartoons", items, items.isNotEmpty())
+    }
+
+    private suspend fun otherPage(page: Int): HomePageResponse {
+        val (bangla, hindi, cartoons) = fetchHome(page)
+        val cartoonIds = cartoons.mapNotNull { it.url }.toSet()
+        val items = interleave(hindi, bangla)
+            .filterNot { it.url in cartoonIds }
+            .distinctBy { it.url }
+        return newHomePageResponse("Others", items, items.isNotEmpty())
     }
 
     private suspend fun languagePage(classify: String, label: String, page: Int): HomePageResponse {
@@ -418,22 +430,24 @@ class MovieBoxProvider : MainAPI() {
         return newHomePageResponse(rows, items.isNotEmpty())
     }
 
-    private suspend fun mixedPage(page: Int): HomePageResponse {
-        val (bangla, hindi) = fetchBoth(page)
-        val rows = mutableListOf<HomePageList>()
-        interleave(bangla, hindi).takeIf { it.isNotEmpty() }?.let {
-            rows += HomePageList("🎬 Bangla + Hindi", it)
-        }
-        bangla.takeIf { it.isNotEmpty() }?.let { rows += HomePageList("Bengali", it) }
-        hindi.takeIf { it.isNotEmpty() }?.let { rows += HomePageList("Hindi", it) }
-        return newHomePageResponse(rows, bangla.isNotEmpty() || hindi.isNotEmpty())
-    }
-
-    private suspend fun fetchBoth(page: Int): Pair<List<SearchResponse>, List<SearchResponse>> =
+    private suspend fun fetchHome(
+        page: Int,
+    ): Triple<List<SearchResponse>, List<SearchResponse>, List<SearchResponse>> =
         coroutineScope {
             val bangla = async { h5Filter("Bengali dub", page) }
             val hindi = async { h5Filter("Hindi dub", page) }
-            bangla.await() to hindi.await()
+            val cartoonHi = async { h5Filter("Hindi dub", page, genre = "Animation") }
+            val cartoonBn = async { h5Filter("Bengali dub", page, genre = "Animation") }
+            val cartoons = (cartoonHi.await() + cartoonBn.await())
+                .distinctBy { it.url }
+            Triple(bangla.await(), hindi.await(), cartoons)
+        }
+
+    private suspend fun cartoons(page: Int): List<SearchResponse> =
+        coroutineScope {
+            val hi = async { h5Filter("Hindi dub", page, genre = "Animation") }
+            val bn = async { h5Filter("Bengali dub", page, genre = "Animation") }
+            (hi.await() + bn.await()).distinctBy { it.url }
         }
 
     private fun interleave(a: List<SearchResponse>, b: List<SearchResponse>): List<SearchResponse> {
@@ -447,17 +461,36 @@ class MovieBoxProvider : MainAPI() {
     }
 
     // The H5 web app's language listing. Unlike /tab-operating this one honours
-    // `page`, so it gives real pagination for both Hindi and Bengali.
-    private suspend fun h5Filter(classify: String, page: Int, tabId: Int = 0): List<SearchResponse> {
+    // `page`. Two source pages are merged per home page because the Indian-only
+    // filter removes roughly half of each 36-item page, and that keeps rows full
+    // while pagination stays deterministic (home page 1 -> source 1-2, etc.).
+    private suspend fun h5Filter(
+        classify: String,
+        page: Int,
+        tabId: Int = 0,
+        genre: String = "All",
+    ): List<SearchResponse> {
         val host = h5Host ?: H5_API
         val classifyEncoded = URLEncoder.encode(classify, "UTF-8")
-        val query = "filter?tabId=$tabId&classify=$classifyEncoded" +
-            "&country=All&genre=All&sort=ForYou&year=All&page=$page"
-        val data = h5Get(host, query, "$host/")?.optJSONObject("data") ?: return emptyList()
-        return data.optJSONObject("subjectList")?.arr("items")
-            ?.filter { it.optInt("subjectType", 1) in SUBJECT_TYPES }
-            ?.mapNotNull { it.toSearchResponse() }
-            ?: emptyList()
+        val genreEncoded = URLEncoder.encode(genre, "UTF-8")
+        val start = if (page <= 1) 1 else (page - 1) * 2 + 1
+        val out = mutableListOf<SearchResponse>()
+
+        for (sourcePage in start until start + 2) {
+            val query = "filter?tabId=$tabId&classify=$classifyEncoded" +
+                "&country=All&genre=$genreEncoded&sort=ForYou&year=All&page=$sourcePage"
+            val subjectList = h5Get(host, query, "$host/")
+                ?.optJSONObject("data")
+                ?.optJSONObject("subjectList") ?: break
+
+            out += subjectList.arr("items")
+                .mapNotNull { it.toSearchResponse(requireIndian = true) }
+
+            val hasMore = subjectList.optJSONObject("pager")?.optBoolean("hasMore", true) ?: true
+            if (!hasMore) break
+        }
+
+        return out.distinctBy { it.url }
     }
 
     override suspend fun search(query: String): List<SearchResponse> {
@@ -475,7 +508,7 @@ class MovieBoxProvider : MainAPI() {
         val subjects = data.optJSONArray("results")?.objects()
             ?.flatMap { it.arr("subjects") }
             ?: data.arr("items")
-        return subjects.mapNotNull { it.toSearchResponse() }
+        return subjects.mapNotNull { it.toSearchResponse(requireIndian = true) }
     }
 
     // ----------------------------------------------------------------- load
