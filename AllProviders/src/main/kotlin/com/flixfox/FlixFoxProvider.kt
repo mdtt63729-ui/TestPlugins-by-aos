@@ -92,21 +92,30 @@ class FlixFoxProvider : MainAPI() {
                 "(KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
         )
 
-        private data class TagRow(val title: String, val tagId: String, val movieType: Int)
+        /**
+         * One "Top 10" shelf from the app's own catalogue
+         * (`getMovieTypeTagRank`). Unlike the international/dubbed feed these
+         * shelves carry the real Indian originals and include `countries`.
+         */
+        private data class RankShelf(val movieType: Int, val tagId: Long? = null)
 
-        private val TAG_ROWS = listOf(
-            TagRow("🔥 Action Movies", "1003", 2),
-            TagRow("😂 Comedy Movies", "1006", 2),
-            TagRow("💥 Thriller Movies", "1005", 2),
-            TagRow("❤️ Romance Movies", "1007", 2),
-            TagRow("🚀 Sci-Fi Movies", "1001", 2),
-            TagRow("👻 Horror Movies", "5820275802491904", 2),
-            TagRow("🕵️ Crime Movies", "1011", 2),
-            TagRow("🎨 Animation", "8702164779707392", 2),
-            TagRow("📺 TV Shows", "1004", 1),
-            TagRow("🍿 Anime", "1004", 5),
-            TagRow("🎤 Reality Shows", "1004", 3),
-            TagRow("📱 Short Dramas", "1004", 4),
+        private val RANK_SHELVES = listOf(
+            RankShelf(2),                    // Top movies
+            RankShelf(1),                    // Top web series
+            RankShelf(2, 1003L),             // Action
+            RankShelf(2, 1006L),             // Comedy
+            RankShelf(2, 1005L),             // Thriller
+            RankShelf(2, 1007L),             // Romance
+            RankShelf(2, 1011L),             // Crime
+            RankShelf(2, 5820275802491904L), // Horror
+            RankShelf(2, 1001L),             // Science fiction
+            RankShelf(2, 1004L),             // Drama
+            RankShelf(1, 1006L),             // Comedy series
+            RankShelf(1, 1004L),             // Drama series
+            RankShelf(3, 1004L),             // Reality shows
+            RankShelf(4, 1004L),             // Short dramas
+            RankShelf(5, 8702164779707392L), // Animation
+            RankShelf(5, 1008L),             // Cartoon
         )
 
         @Volatile
@@ -125,6 +134,7 @@ class FlixFoxProvider : MainAPI() {
     // or Bengali, so English/other-language titles never reach the home feed.
     override val mainPage = mainPageOf(
         "home" to "Home",
+        "upcoming" to "Upcoming • India",
         "hindi" to "Hindi",
         "bengali" to "Bengali",
         "cartoons" to "Cartoons",
@@ -300,32 +310,27 @@ class FlixFoxProvider : MainAPI() {
         return minutes.takeIf { it > 0 }
     }
 
-    private suspend fun trending(): List<SearchResponse> =
-        fetchObject("/film-api/v2.0.0/movie/getSearchRank", "page=1&perPage=20")
-            ?.optJSONArray("data")
-            ?.objects()
-            ?.mapNotNull { it.toSearchResponse() }
-            ?: emptyList()
-
-    private suspend fun listRows(path: String, page: Int): List<SearchResponse> {
-        val data = fetchData(path, "page=$page&size=20") ?: return emptyList()
-        return data.arr("rows").mapNotNull { it.toSearchResponse() }
-    }
-
     // ----------------------------------------------------------------- pages
 
-    private suspend fun tagRows(): List<HomePageList> = coroutineScope {
-        TAG_ROWS.map { tag ->
-            async {
-                val data = fetchData(
-                    "/film-api/v1.9.7/movie/getMovieTypeTagRank",
-                    "movieType=${tag.movieType}&tagId=${tag.tagId}&page=1&size=10",
-                )
-                val items = data?.arr("tagRanks")?.mapNotNull { it.toSearchResponse() }
-                    ?: emptyList()
-                if (items.isNotEmpty()) HomePageList(tag.title, items) else null
-            }
-        }.awaitAll().filterNotNull()
+    private suspend fun rankShelf(shelf: RankShelf): List<JSONObject> {
+        val data = fetchData(
+            "/film-api/v1.9.7/movie/getMovieTypeTagRank",
+            "movieType=${shelf.movieType}" +
+                (shelf.tagId?.let { "&tagId=$it" } ?: "") +
+                "&page=1&size=20",
+        ) ?: return emptyList()
+        return data.arr("tagRanks")
+    }
+
+    /**
+     * The app's Indian catalogue. Every shelf is a fixed top-10 list (the
+     * endpoint ignores `page`), so they are fetched in parallel and merged.
+     */
+    private suspend fun rankPool(): List<JSONObject> = coroutineScope {
+        RANK_SHELVES.map { shelf -> async { rankShelf(shelf) } }.awaitAll()
+            .flatten()
+            .filter { it.sid().isNotBlank() }
+            .distinctBy { it.sid() }
     }
 
     // ----------------------------------------------------- language helpers
@@ -342,6 +347,39 @@ class FlixFoxProvider : MainAPI() {
     private fun JSONObject.isHindiBengali(): Boolean =
         hasLang("Hindi") || hasLang("Bengali")
 
+    private fun JSONObject.countryList(): List<String> =
+        optJSONArray("countries")?.let { arr ->
+            (0 until arr.length())
+                .mapNotNull { i -> arr.optString(i).takeIf { it.isNotBlank() } }
+        } ?: emptyList()
+
+    /** True for titles the API marks as produced in India. */
+    private fun JSONObject.isIndian(): Boolean =
+        countryList().any { it.equals("India", true) }
+
+    /** Home must stay Indian: Bangladesh productions are dropped outright. */
+    private fun JSONObject.isBangladeshi(): Boolean =
+        countryList().any { it.equals("Bangladesh", true) }
+
+    private fun JSONObject.publishTime(): Long = optLong("publishTime", 0L)
+
+    /** Hours until the next episode, when the app shows a countdown badge. */
+    private fun JSONObject.countdownHours(): Int =
+        maxOf(optInt("countdownHour", 0), optInt("countdownHourNew", 0))
+
+    /**
+     * The app's "Upcoming" shelf: titles with a running new-episode countdown
+     * or a release date that is still in the future.
+     */
+    private fun List<JSONObject>.upcoming(): List<JSONObject> {
+        val now = System.currentTimeMillis()
+        return filter { it.countdownHours() > 0 || it.publishTime() > now }
+            .sortedWith(
+                compareByDescending<JSONObject> { it.countdownHours() }
+                    .thenByDescending { it.publishTime() },
+            )
+    }
+
     private fun JSONObject.isCartoon(): Boolean {
         if (optInt("movieType", 0) == 5) return true
         val tags = optJSONArray("tags") ?: return false
@@ -355,8 +393,10 @@ class FlixFoxProvider : MainAPI() {
         optString("id").ifBlank { optString("redirectId") }
 
     /**
-     * Pool for one home page: trending + anime (page 1 only), catalog, premium
-     * and short dramas, all filtered to Hindi/Bengali audio.
+     * Pool for one home page: the app's Indian shelves (page 1 only), trending,
+     * catalog, premium and short dramas, all filtered to Hindi/Bengali audio.
+     * India-produced titles are sorted to the front so the home feed looks like
+     * the real app instead of a wall of foreign dubs.
      */
     private suspend fun homePool(page: Int): List<JSONObject> = coroutineScope {
         val catalog = async {
@@ -377,18 +417,15 @@ class FlixFoxProvider : MainAPI() {
                 ?.objects()
                 ?: emptyList()
         } else null
-        val anime = if (page <= 1) async {
-            fetchData(
-                "/film-api/v1.9.7/movie/getMovieTypeTagRank",
-                "movieType=5&tagId=1004&page=1&size=20",
-            )?.arr("tagRanks") ?: emptyList()
-        } else null
+        val ranks = if (page <= 1) async { rankPool() } else null
 
         val all = catalog.await() + premium.await() + short.await() +
-            (trending?.await() ?: emptyList()) + (anime?.await() ?: emptyList())
+            (trending?.await() ?: emptyList()) + (ranks?.await() ?: emptyList())
 
         all.filter { it.isHindiBengali() }
+            .filter { !it.isBangladeshi() }
             .filter { it.sid().isNotBlank() }
+            .sortedByDescending { it.isIndian() }
             .distinctBy { it.sid() }
     }
 
@@ -406,12 +443,37 @@ class FlixFoxProvider : MainAPI() {
         val others = (hindi + bengali).distinctBy { it.sid() }
 
         val rows = mutableListOf<HomePageList>()
+        if (page <= 1) {
+            upcomingShelf(pool).responses().takeIf { it.isNotEmpty() }
+                ?.let { rows += HomePageList("⏳ Upcoming • India", it) }
+        }
         hindi.responses().takeIf { it.isNotEmpty() }?.let { rows += HomePageList("Hindi", it) }
         bengali.responses().takeIf { it.isNotEmpty() }?.let { rows += HomePageList("Bengali", it) }
         cartoons.responses().takeIf { it.isNotEmpty() }?.let { rows += HomePageList("Cartoons", it) }
         others.responses().takeIf { it.isNotEmpty() }?.let { rows += HomePageList("Others", it) }
 
         return newHomePageResponse(rows, pool.isNotEmpty())
+    }
+
+    /**
+     * The "Upcoming" row content. Countdown titles come first; when the API has
+     * no countdown/future data the row is topped up with the freshest Indian
+     * releases so it never renders empty.
+     */
+    private fun upcomingShelf(pool: List<JSONObject>): List<JSONObject> {
+        val upcoming = pool.upcoming()
+        val shelf = if (upcoming.size >= 4) {
+            upcoming
+        } else {
+            (upcoming + pool.sortedByDescending { it.publishTime() }).distinctBy { it.sid() }
+        }
+        return shelf.take(20)
+    }
+
+    private suspend fun upcomingPage(page: Int): HomePageResponse {
+        if (page > 1) return newHomePageResponse("Upcoming • India", emptyList(), false)
+        val items = upcomingShelf(homePool(1)).responses()
+        return newHomePageResponse("Upcoming • India", items, items.isNotEmpty())
     }
 
     private suspend fun languagePage(label: String, page: Int): HomePageResponse {
@@ -431,6 +493,7 @@ class FlixFoxProvider : MainAPI() {
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse =
         when (request.data) {
+            "upcoming" -> upcomingPage(page)
             "hindi" -> languagePage("Hindi", page)
             "bengali" -> languagePage("Bengali", page)
             "cartoons" -> cartoonPage(page)
