@@ -156,7 +156,9 @@ class MaxQHubProvider : MainAPI() {
 
     override var name = "MaxQ Hub"
     override var mainUrl = HUB_BASE
-    override var lang = "en"
+    // Same language tag as the other providers so the provider-language filter
+    // does not hide the hub. (NSFW still needs to be enabled in settings.)
+    override var lang = "hi"
     override val hasMainPage = true
     override val hasQuickSearch = false
     override val supportedTypes = setOf(TvType.NSFW)

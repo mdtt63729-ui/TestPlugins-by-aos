@@ -124,7 +124,9 @@ class FlixFoxProvider : MainAPI() {
 
     override var name = "FlixFox"
     override var mainUrl = "https://api.fxmox.com"
-    override var lang = "en"
+    // Indian catalogue. Must match the other providers' language tag, otherwise
+    // CloudStream's provider-language filter hides it from the provider list.
+    override var lang = "hi"
     override val hasMainPage = true
     override val hasDownloadSupport = true
     override val supportedTypes = setOf(TvType.Movie, TvType.TvSeries, TvType.Anime)

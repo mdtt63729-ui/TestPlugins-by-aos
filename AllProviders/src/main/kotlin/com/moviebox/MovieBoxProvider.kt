@@ -135,7 +135,9 @@ class MovieBoxProvider : MainAPI() {
 
     override var name = "MovieBox"
     override var mainUrl = API
-    override var lang = "en"
+    // Indian catalogue. Must match the other providers' language tag, otherwise
+    // CloudStream's provider-language filter hides it from the provider list.
+    override var lang = "hi"
     override val hasMainPage = true
     override val hasDownloadSupport = true
     override val supportedTypes = setOf(TvType.Movie, TvType.TvSeries)
