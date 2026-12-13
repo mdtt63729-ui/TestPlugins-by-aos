@@ -525,6 +525,7 @@ class MovieBoxProvider : MainAPI() {
         val isSeries = data.subjectType() == TvType.TvSeries
 
         val poster = data.optJSONObject("cover")?.optString("url")?.takeIf { it.startsWith("http") }
+        val backdrop = data.optJSONObject("stills")?.optString("url")?.takeIf { it.startsWith("http") }
         val plot = data.optString("description").takeIf { it.isNotBlank() }
         val year = data.optString("releaseDate").take(4).toIntOrNull()
         val tags = data.optString("genre").split(",").map { it.trim() }.filter { it.isNotEmpty() }
@@ -542,6 +543,7 @@ class MovieBoxProvider : MainAPI() {
 
         suspend fun movieResponse(): LoadResponse = newMovieLoadResponse(title, id, TvType.Movie, id) {
             this.posterUrl = PosterQuality.upgrade(poster)
+            this.backgroundPosterUrl = PosterQuality.upgrade(backdrop ?: poster)
             this.plot = plot
             this.year = year
             this.tags = tags
@@ -595,6 +597,7 @@ class MovieBoxProvider : MainAPI() {
 
         return newTvSeriesLoadResponse(title, id, TvType.TvSeries, episodes) {
             this.posterUrl = PosterQuality.upgrade(poster)
+            this.backgroundPosterUrl = PosterQuality.upgrade(backdrop ?: poster)
             this.plot = plot
             this.year = year
             this.tags = tags

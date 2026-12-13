@@ -454,6 +454,8 @@ class FlixFoxProvider : MainAPI() {
         val json: JSONObject,
         val title: String,
         val poster: String?,
+        /** Landscape 1280x720+ art used by the app for the detail header. */
+        val backdrop: String?,
         val plot: String?,
         val year: Int?,
         val tags: List<String>,
@@ -479,11 +481,15 @@ class FlixFoxProvider : MainAPI() {
             )
         }.distinctBy { it.actor.name }
         val rating = json.optDouble("score", 0.0)
+        val backdrop = PosterQuality.upgrade(
+            json.optString("coverHorizontalImage").takeIf { it.startsWith("http") },
+        )
         return Detail(
             id = id,
             json = json,
             title = title,
             poster = bestPoster(json),
+            backdrop = backdrop,
             plot = json.optString("briefIntroduction").takeIf { it.isNotBlank() },
             year = yearOf(json.optLong("publishTime", 0L)),
             tags = tags,
@@ -503,7 +509,9 @@ class FlixFoxProvider : MainAPI() {
             this.season = seasonNumber
             this.episode = number
             this.name = ep.optString("title").trim().ifBlank { "Episode $number" }
-            this.posterUrl = ep.optString("coverImage").takeIf { it.startsWith("http") }
+            this.posterUrl = PosterQuality.upgrade(
+                ep.optString("coverImage").takeIf { it.startsWith("http") },
+            )
         }
     }
 
@@ -534,6 +542,7 @@ class FlixFoxProvider : MainAPI() {
                 "$id|$epId|0|0",
             ) {
                 posterUrl = detail.poster
+                backgroundPosterUrl = detail.backdrop ?: detail.poster
                 plot = detail.plot
                 year = detail.year
                 tags = detail.tags
@@ -582,6 +591,7 @@ class FlixFoxProvider : MainAPI() {
             episodes,
         ) {
             posterUrl = detail.poster
+            backgroundPosterUrl = detail.backdrop ?: detail.poster
             plot = detail.plot
             year = detail.year
             tags = detail.tags
