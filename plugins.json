@@ -1,1 +1,24 @@
-[]
+[
+  {
+    "iconUrl": "https://4khdhub.shop/favicon.ico",
+    "fileHash": "sha256-27084729672dc23e0fec33dc634863ee4f2e67222b414e50c02b8013dbd8fe7e",
+    "apiVersion": 1,
+    "repositoryUrl": "https://github.com/mdtt63729-ui/TestPlugins-by-aos",
+    "fileSize": 15401,
+    "status": 1,
+    "language": "en",
+    "authors": [
+      "aos",
+      "Kai"
+    ],
+    "tvTypes": [
+      "Movie",
+      "TvSeries"
+    ],
+    "version": 4,
+    "internalName": "UhdMovies",
+    "description": "UHDMovies+ (4KHDHub) - Hindi movies & series, 4K/1080p",
+    "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/UhdMovies.cs3",
+    "name": "UhdMovies"
+  }
+]
