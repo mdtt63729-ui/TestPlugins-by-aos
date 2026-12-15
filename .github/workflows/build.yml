@@ -1,7 +1,7 @@
-name: Build All-in-One
+name: Build Plugin
 
 concurrency:
-  group: build-allinone
+  group: build-${{ github.ref_name }}
   cancel-in-progress: true
 
 on:
@@ -35,7 +35,7 @@ jobs:
         with:
           packages: platform-tools
 
-      - name: Build single plugin
+      - name: Build plugin
         run: |
           cd src
           chmod +x gradlew
@@ -50,59 +50,44 @@ jobs:
           done
           exit 1
 
-      - name: Prepare builds branch
+      - name: Publish cs3 to builds branch
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
-          if git clone --depth 1 --branch builds \
-              "https://github.com/${GITHUB_REPOSITORY}.git" builds; then
-            true
+          if git clone --depth 1 --branch builds "https://github.com/${GITHUB_REPOSITORY}.git" out; then
+            cd out
+            git fetch --depth 1 origin builds
+            git reset --hard origin/builds
           else
-            rm -rf builds
-            git clone --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" builds
-            cd builds
-            git checkout --orphan builds
-            git rm -rf . >/dev/null 2>&1 || true
-            rm -rf ./* ./.github 2>/dev/null || true
-            cd ..
+            rm -rf out
+            mkdir out
+            cd out
+            git init -q
+            git checkout -q -b builds
+            git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
           fi
-          git -C builds remote set-url origin \
-            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-
-      - name: Copy plugin + repo files
-        run: |
-          set -e
-          find src -type f -name '*.cs3' -path '*/build/*' -exec cp -t builds {} +
-          cp src/repo.json builds/repo.json
-          python3 - <<'PY'
-          import json
-          from pathlib import Path
-
-          published = Path("builds/plugins.json")
-          existing = json.loads(published.read_text()) if published.exists() else []
-          current = json.loads(Path("src/build/plugins.json").read_text())
-          merged = {}
-          for plugin in existing + current:
-              identity = plugin.get("internalName") or plugin.get("name") or plugin.get("url")
-              if identity:
-                  merged[identity] = plugin
-          # repo.json is served from the same branch; point it at the published list.
-          repo = json.loads(Path("builds/repo.json").read_text())
-          repo["pluginLists"] = ["https://raw.githubusercontent.com/" + __import__("os").environ["GITHUB_REPOSITORY"] + "/builds/plugins.json"]
-          Path("builds/repo.json").write_text(json.dumps(repo, indent=2, ensure_ascii=False) + "\n")
-          published.write_text(json.dumps(list(merged.values()), indent=2, ensure_ascii=False) + "\n")
-          PY
-
-      - name: Push builds
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -e
-          cd builds
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          find ../src -type f -name '*.cs3' -path '*/build/*' -exec cp -t . {} +
+          cp ../src/repo.json repo.json
+          python3 ../src/scripts/merge_plugins.py
           git config user.email "actions@github.com"
           git config user.name "GitHub Actions"
           git add -A
-          git diff --cached --quiet && exit 0
+          if git diff --cached --quiet; then
+            echo "no changes"
+            exit 0
+          fi
           git commit -m "Build ${GITHUB_SHA}"
-          git push origin HEAD:builds
+          for attempt in 1 2 3 4; do
+            if git push origin HEAD:builds; then
+              exit 0
+            fi
+            echo "push attempt $attempt failed, retrying"
+            sleep 15
+            git fetch --depth 1 origin builds || true
+            git reset --soft FETCH_HEAD 2>/dev/null || true
+            git add -A
+            git diff --cached --quiet || git commit -m "Build ${GITHUB_SHA} retry ${attempt}"
+          done
+          exit 1
