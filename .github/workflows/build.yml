@@ -7,10 +7,9 @@ concurrency:
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches: [main, master, UHDMovies-plus]
     paths-ignore:
       - '*.md'
-      - '.github/workflows/**'
 
 jobs:
   build:
