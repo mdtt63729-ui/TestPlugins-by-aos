@@ -28,6 +28,8 @@ import com.lagradost.cloudstream3.utils.newExtractorLink
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
@@ -112,19 +114,17 @@ class FlixFoxProvider : MainAPI() {
             Shelf(1, rowTitle = "📺 Top Web Series"),
             Shelf(2, 1003L, "💥 Action"),
             Shelf(2, 1006L, "😂 Comedy"),
-            Shelf(2, 1005L, "🕵️ Thriller"),
             Shelf(2, 1007L, "❤️ Romance"),
-            Shelf(2, 1011L),                        // Crime
             Shelf(2, 5820275802491904L, "👻 Horror"),
-            Shelf(2, 1001L),                        // Science fiction
-            Shelf(2, 1004L),                        // Drama
-            Shelf(1, 1006L),                        // Comedy series
-            Shelf(1, 1004L),                        // Drama series
-            Shelf(3, 1004L),                        // Reality shows
             Shelf(4, 1004L, "📱 Short Dramas"),
-            Shelf(5, 8702164779707392L, "🎨 Animation"),
             Shelf(5, 1008L, "🧸 Cartoons"),
         )
+
+        private const val CACHE_MS = 15 * 60 * 1000L
+        private const val CATALOG = "/film-api/v1.1.0/movie/getMovieBySearchCondition"
+        private const val PREMIUM = "/film-api/v1.7.0/movie/getByPremium"
+        private const val SHORT_SHOWS = "/film-api/v1.8.7/category/getShortShowContent"
+        private const val TRENDING = "/film-api/v2.0.0/movie/getSearchRank"
 
         @Volatile
         private var aesKeyCache: ByteArray? = null
@@ -322,31 +322,84 @@ class FlixFoxProvider : MainAPI() {
 
     // ----------------------------------------------------------------- pages
 
-    private suspend fun shelfItems(shelf: Shelf): List<JSONObject> {
-        val data = fetchData(
+    private suspend fun shelfItems(shelf: Shelf): List<JSONObject> = runCatching {
+        fetchData(
             "/film-api/v1.9.7/movie/getMovieTypeTagRank",
             "movieType=${shelf.movieType}" +
                 (shelf.tagId?.let { "&tagId=$it" } ?: "") +
                 "&page=1&size=20",
-        ) ?: return emptyList()
-        return data.arr("tagRanks")
+        )?.arr("tagRanks") ?: emptyList()
+    }.getOrDefault(emptyList())
+
+    /** One page of the paged catalogue (19k+ titles). */
+    private suspend fun catalogPage(page: Int, size: Int = 100): List<JSONObject> = runCatching {
+        fetchData(CATALOG, "page=$page&size=$size")?.arr("rows") ?: emptyList()
+    }.getOrDefault(emptyList())
+
+    private suspend fun pagedRows(path: String, extra: String): List<JSONObject> = runCatching {
+        fetchData(path, extra)?.arr("rows") ?: emptyList()
+    }.getOrDefault(emptyList())
+
+    private fun filterPool(all: List<JSONObject>): List<JSONObject> =
+        all.filter { it.isHindiBengali() }
+            .filter { !it.isBangladeshi() }
+            .filter { it.sid().isNotBlank() }
+            .sortedByDescending { it.isIndian() }
+            .distinctBy { it.sid() }
+
+    /** Everything the home screen needs, fetched once and shared by all tabs. */
+    private data class HomeData(
+        val shelves: List<Pair<Shelf, List<JSONObject>>>,
+        val pool: List<JSONObject>,
+        val fetchedAt: Long,
+    )
+
+    private suspend fun buildHome(): HomeData = coroutineScope {
+        val shelfTask = SHELVES.map { shelf -> async { shelf to shelfItems(shelf) } }
+        val catalogTask = async { catalogPage(1, 100) }
+        val premiumTask = async { pagedRows(PREMIUM, "page=1&size=50") }
+        val shortTask = async { pagedRows(SHORT_SHOWS, "page=1&size=50") }
+        val trendingTask = async {
+            runCatching {
+                fetchObject(TRENDING, "page=1&perPage=20")
+                    ?.optJSONArray("data")
+                    ?.objects()
+                    ?: emptyList()
+            }.getOrDefault(emptyList())
+        }
+
+        val shelved = shelfTask.awaitAll()
+        val all = shelved.flatMap { it.second } + catalogTask.await() +
+            premiumTask.await() + shortTask.await() + trendingTask.await()
+        HomeData(shelved, filterPool(all), System.currentTimeMillis())
     }
+
+    @Volatile
+    private var homeCache: HomeData? = null
+    private val homeLock = Mutex()
 
     /**
-     * Every shelf is a fixed top-10 list (the endpoint ignores `page`), so they
-     * are fetched once in parallel and reused both for the home rows and for
-     * the content pool.
+     * Cached home data. CloudStream calls `getMainPage` once per tab in
+     * parallel when the home screen opens, so without this one screen refresh
+     * would fire dozens of requests and hit the API rate limit.
      */
-    private suspend fun shelves(): List<Pair<Shelf, List<JSONObject>>> = coroutineScope {
-        SHELVES.map { shelf -> async { shelf to shelfItems(shelf) } }.awaitAll()
+    private suspend fun homeData(): HomeData {
+        homeCache?.let {
+            if (System.currentTimeMillis() - it.fetchedAt < CACHE_MS) return it
+        }
+        return homeLock.withLock {
+            homeCache?.let {
+                if (System.currentTimeMillis() - it.fetchedAt < CACHE_MS) return@withLock it
+            }
+            buildHome().also { homeCache = it }
+        }
     }
 
-    /** One page of the paged catalogue (19k+ titles, 100 per request). */
-    private suspend fun catalogPage(page: Int, size: Int = 100): List<JSONObject> =
-        fetchData(
-            "/film-api/v1.1.0/movie/getMovieBySearchCondition",
-            "page=$page&size=$size",
-        )?.arr("rows") ?: emptyList()
+    /** Pool for the requested page: cached page 1, paged catalogue afterwards. */
+    private suspend fun pagePool(page: Int): List<JSONObject> =
+        if (page <= 1) homeData().pool
+        else filterPool(catalogPage(page * 2 - 1, 50) + catalogPage(page * 2, 50))
+
 
     // ----------------------------------------------------- language helpers
 
@@ -407,92 +460,37 @@ class FlixFoxProvider : MainAPI() {
     private fun JSONObject.sid(): String =
         optString("id").ifBlank { optString("redirectId") }
 
-    /**
-     * Pool for one home page: two full catalogue pages (100 titles each) plus
-     * premium, short dramas, trending and the app's shelves on page 1. All
-     * filtered to Hindi/Bengali audio, with Bangladesh productions dropped and
-     * India-produced titles sorted first.
-     */
-    private suspend fun homePool(
-        page: Int,
-        shelved: List<Pair<Shelf, List<JSONObject>>>? = null,
-    ): List<JSONObject> = coroutineScope {
-        val catalogA = async { catalogPage(page * 2 - 1) }
-        val catalogB = async { catalogPage(page * 2) }
-        val premium = async {
-            fetchData("/film-api/v1.7.0/movie/getByPremium", "page=$page&size=50")
-                ?.arr("rows") ?: emptyList()
-        }
-        val short = async {
-            fetchData("/film-api/v1.8.7/category/getShortShowContent", "page=$page&size=50")
-                ?.arr("rows") ?: emptyList()
-        }
-        val trending = if (page <= 1) async {
-            fetchObject("/film-api/v2.0.0/movie/getSearchRank", "page=1&perPage=20")
-                ?.optJSONArray("data")
-                ?.objects()
-                ?: emptyList()
-        } else null
-        val ranks = if (page <= 1) {
-            async { (shelved ?: shelves()).flatMap { it.second } }
-        } else {
-            null
-        }
-
-        val all = catalogA.await() + catalogB.await() + premium.await() + short.await() +
-            (trending?.await() ?: emptyList()) + (ranks?.await() ?: emptyList())
-
-        all.filter { it.isHindiBengali() }
-            .filter { !it.isBangladeshi() }
-            .filter { it.sid().isNotBlank() }
-            .sortedByDescending { it.isIndian() }
-            .distinctBy { it.sid() }
-    }
-
     private fun List<JSONObject>.responses(): List<SearchResponse> =
         mapNotNull { it.toSearchResponse() }
 
     // ----------------------------------------------------------------- pages
 
     /**
-     * Page 1 mirrors the real app: one row per shelf (Top Movies, Top Series,
-     * Action, Comedy, Thriller, Romance, Horror, Short Dramas, Animation,
-     * Cartoons) plus Upcoming and the language rows. Later pages stream the
-     * paged catalogue so the user can keep scrolling through everything.
+     * Page 1 mirrors the real app: one row per shelf plus Upcoming. Later pages
+     * stream the paged catalogue so the user can keep scrolling forever.
      */
-    private suspend fun homePage(page: Int): HomePageResponse = coroutineScope {
-        val shelved = if (page <= 1) shelves() else emptyList()
-        val poolTask = async { homePool(page, shelved) }
-        val shelfRows = shelved
-            .mapNotNull { (shelf, items) ->
-                val title = shelf.rowTitle ?: return@mapNotNull null
-                title to items.filter { !it.isBangladeshi() }.responses()
+    private suspend fun homePage(page: Int): HomePageResponse {
+        val out = mutableListOf<HomePageList>()
+        if (page <= 1) {
+            val data = homeData()
+            upcomingShelf(data.pool).responses().takeIf { it.isNotEmpty() }
+                ?.let { out += HomePageList("⏳ Upcoming • India", it) }
+            data.shelves.forEach { (shelf, items) ->
+                val title = shelf.rowTitle ?: return@forEach
+                val list = items.filter { !it.isBangladeshi() }.responses()
+                if (list.isNotEmpty()) out += HomePageList(title, list)
             }
-            .filter { it.second.isNotEmpty() }
+            return newHomePageResponse(out, true)
+        }
 
-        val pool = poolTask.await()
+        val pool = pagePool(page)
         val cartoons = pool.filter { it.isCartoon() }
         val cartoonIds = cartoons.map { it.sid() }.toSet()
-        val hindi = pool.filter { it.hasLang("Hindi") && it.sid() !in cartoonIds }
-        val bengali = pool.filter { it.hasLang("Bengali") && it.sid() !in cartoonIds }
-        val others = (hindi + bengali).distinctBy { it.sid() }
-
-        val rows = mutableListOf<HomePageList>()
-        if (page <= 1) {
-            upcomingShelf(pool).responses().takeIf { it.isNotEmpty() }
-                ?.let { rows += HomePageList("⏳ Upcoming • India", it) }
-            shelfRows.forEach { (title, items) -> rows += HomePageList(title, items) }
-        }
-        hindi.responses().takeIf { it.isNotEmpty() }?.let { rows += HomePageList("🎬 Hindi", it) }
-        bengali.responses().takeIf { it.isNotEmpty() }
-            ?.let { rows += HomePageList("🎬 Bengali", it) }
+        pool.filter { it.sid() !in cartoonIds }.responses().takeIf { it.isNotEmpty() }
+            ?.let { out += HomePageList("🎬 Hindi & Bengali", it) }
         cartoons.responses().takeIf { it.isNotEmpty() }
-            ?.let { rows += HomePageList("🧸 Cartoons", it) }
-        others.responses().takeIf { it.isNotEmpty() }
-            ?.let { rows += HomePageList("🌏 Others", it) }
-
-        // Keep paging until the catalogue and the shelves run dry.
-        newHomePageResponse(rows, pool.isNotEmpty())
+            ?.let { out += HomePageList("🧸 Cartoons", it) }
+        return newHomePageResponse(out, pool.isNotEmpty())
     }
 
     /**
@@ -512,33 +510,37 @@ class FlixFoxProvider : MainAPI() {
 
     private suspend fun upcomingPage(page: Int): HomePageResponse {
         if (page > 1) return newHomePageResponse("Upcoming • India", emptyList(), false)
-        val items = upcomingShelf(homePool(1)).responses()
+        val items = upcomingShelf(pagePool(1)).responses()
         return newHomePageResponse("Upcoming • India", items, items.isNotEmpty())
     }
 
     private suspend fun languagePage(label: String, page: Int): HomePageResponse {
-        val items = homePool(page).filter { it.hasLang(label) }.responses()
+        val items = pagePool(page).filter { it.hasLang(label) }.responses()
         return newHomePageResponse(label, items, items.isNotEmpty())
     }
 
     private suspend fun cartoonPage(page: Int): HomePageResponse {
-        val items = homePool(page).filter { it.isCartoon() }.responses()
+        val items = pagePool(page).filter { it.isCartoon() }.responses()
         return newHomePageResponse("Cartoons", items, items.isNotEmpty())
     }
 
     private suspend fun otherPage(page: Int): HomePageResponse {
-        val items = homePool(page).filter { it.isHindiBengali() }.responses()
+        val items = pagePool(page).responses()
         return newHomePageResponse("Others", items, items.isNotEmpty())
     }
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse =
-        when (request.data) {
-            "upcoming" -> upcomingPage(page)
-            "hindi" -> languagePage("Hindi", page)
-            "bengali" -> languagePage("Bengali", page)
-            "cartoons" -> cartoonPage(page)
-            "others" -> otherPage(page)
-            else -> homePage(page)
+        runCatching {
+            when (request.data) {
+                "upcoming" -> upcomingPage(page)
+                "hindi" -> languagePage("Hindi", page)
+                "bengali" -> languagePage("Bengali", page)
+                "cartoons" -> cartoonPage(page)
+                "others" -> otherPage(page)
+                else -> homePage(page)
+            }
+        }.getOrElse {
+            newHomePageResponse(request.data, emptyList(), false)
         }
 
     override suspend fun search(query: String): List<SearchResponse> {
