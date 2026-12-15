@@ -143,5 +143,27 @@
     "description": "UHDMovies + 4KHDHub - 4K/1080p movies (4k-Prime branch build)",
     "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/ExampleProvider.cs3",
     "name": "UHDMovies+"
+  },
+  {
+    "iconUrl": "https://4khdhub.shop/favicon.ico",
+    "fileHash": "sha256-c33830da3bf155e54bec2d8804253a040518fd07c2a1a5b3ac3cbcfa9ef6a38d",
+    "apiVersion": 1,
+    "repositoryUrl": "https://github.com/mdtt63729-ui/TestPlugins-by-aos",
+    "fileSize": 15406,
+    "status": 1,
+    "language": "en",
+    "authors": [
+      "aos",
+      "Kai"
+    ],
+    "tvTypes": [
+      "Movie",
+      "TvSeries"
+    ],
+    "version": 4,
+    "internalName": "UhdMovies",
+    "description": "UHDMovies+ (4KHDHub) - Hindi movies & series, 4K/1080p",
+    "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/UhdMovies.cs3",
+    "name": "UhdMovies"
   }
 ]
