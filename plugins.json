@@ -1,10 +1,10 @@
 [
   {
     "iconUrl": "https://fcn.flwok.com/movieType/movie.webp",
-    "fileHash": "sha256-6ca0a2adb0569cc0b9e7eccf9766c5e1b4ecf109c94f30da15ee28cf4e648f0f",
+    "fileHash": "sha256-66fe88303d1cad1fe8f1ad59d93f60e412711a6e51337e22ccc24ea6bbc8047d",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/mdtt63729-ui/TestPlugins-by-aos",
-    "fileSize": 26917,
+    "fileSize": 65462,
     "status": 1,
     "language": "en",
     "authors": [
@@ -13,12 +13,11 @@
     ],
     "tvTypes": [
       "Movie",
-      "TvSeries",
-      "Anime"
+      "TvSeries"
     ],
     "version": 4,
     "internalName": "AllProviders",
-    "description": "FilmyFly - Hindi movies & series direct links",
+    "description": "MovieBox - Indian movies & series up to 2160p",
     "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/AllProviders.cs3",
     "name": "AllProviders"
   },
