@@ -1,10 +1,10 @@
 [
   {
     "iconUrl": "https://fcn.flwok.com/movieType/movie.webp",
-    "fileHash": "sha256-3a3ad379cbfb7351991239d748ff9950deaa2583f0842bf4c2f0b3924429f3ec",
+    "fileHash": "sha256-7f8ee3ffb484ffe2c1b378fb799acfdff199967e9d570c7083be0153a52d04ca",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/mdtt63729-ui/TestPlugins-by-aos",
-    "fileSize": 91510,
+    "fileSize": 26731,
     "status": 1,
     "language": "en",
     "authors": [
@@ -14,11 +14,11 @@
     "tvTypes": [
       "Movie",
       "TvSeries",
-      "NSFW"
+      "Anime"
     ],
     "version": 4,
     "internalName": "AllProviders",
-    "description": "MaxQ Hub - Eporner/xHamster/MissAV/BestJavPorn/JavGuru/MxPorn (NSFW)",
+    "description": "FilmyZilla - Hindi movies & series 4K/1080p",
     "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/AllProviders.cs3",
     "name": "AllProviders"
   },
