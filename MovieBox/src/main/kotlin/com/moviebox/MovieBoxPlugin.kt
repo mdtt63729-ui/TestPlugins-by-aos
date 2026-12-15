@@ -1,12 +1,11 @@
-package com.allinone
+package com.moviebox
 
 import android.content.Context
 import com.lagradost.cloudstream3.plugins.CloudstreamPlugin
 import com.lagradost.cloudstream3.plugins.Plugin
-import com.moviebox.MovieBoxProvider
 
 @CloudstreamPlugin
-class AllInOnePlugin : Plugin() {
+class MovieBoxPlugin : Plugin() {
     override fun load(context: Context) {
         registerMainAPI(MovieBoxProvider())
     }
