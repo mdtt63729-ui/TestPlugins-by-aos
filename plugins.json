@@ -1,10 +1,10 @@
 [
   {
     "iconUrl": "https://fcn.flwok.com/movieType/movie.webp",
-    "fileHash": "sha256-7f8ee3ffb484ffe2c1b378fb799acfdff199967e9d570c7083be0153a52d04ca",
+    "fileHash": "sha256-6ca0a2adb0569cc0b9e7eccf9766c5e1b4ecf109c94f30da15ee28cf4e648f0f",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/mdtt63729-ui/TestPlugins-by-aos",
-    "fileSize": 26731,
+    "fileSize": 26917,
     "status": 1,
     "language": "en",
     "authors": [
@@ -18,7 +18,7 @@
     ],
     "version": 4,
     "internalName": "AllProviders",
-    "description": "FilmyZilla - Hindi movies & series 4K/1080p",
+    "description": "FilmyFly - Hindi movies & series direct links",
     "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/AllProviders.cs3",
     "name": "AllProviders"
   },
