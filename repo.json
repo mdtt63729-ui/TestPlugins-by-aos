@@ -1,6 +1,6 @@
 {
-  "name": "AOS Plugins Repository",
-  "description": "Official AOS CloudStream Plugin Repository",
+  "name": "All-in-One CloudStream",
+  "description": "UHDMovies+ / MovieBox / MaxQ Hub / FilmyFly / FilmyZilla / FlixFox - one plugin, max-quality posters",
   "manifestVersion": 1,
   "pluginLists": [
     "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/plugins.json"
