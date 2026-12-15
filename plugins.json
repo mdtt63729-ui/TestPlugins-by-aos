@@ -165,5 +165,27 @@
     "description": "UHDMovies+ (4KHDHub) - Hindi movies & series, 4K/1080p",
     "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/UhdMovies.cs3",
     "name": "UhdMovies"
+  },
+  {
+    "iconUrl": "https://fcn.flwok.com/movieType/movie.webp",
+    "fileHash": "sha256-ade271e50664d930ab34dbaf31eea77fc0e154682294f700d58f8fbf16c32eed",
+    "apiVersion": 1,
+    "repositoryUrl": "https://github.com/mdtt63729-ui/TestPlugins-by-aos",
+    "fileSize": 65449,
+    "status": 1,
+    "language": "en",
+    "authors": [
+      "aos",
+      "Kai"
+    ],
+    "tvTypes": [
+      "Movie",
+      "TvSeries"
+    ],
+    "version": 4,
+    "internalName": "MovieBox",
+    "description": "MovieBox - Indian movies & series up to 2160p",
+    "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/MovieBox.cs3",
+    "name": "MovieBox"
   }
 ]
