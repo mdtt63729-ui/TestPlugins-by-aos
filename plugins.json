@@ -210,5 +210,28 @@
     "description": "MaxQ Hub - Eporner/xHamster/MissAV/BestJavPorn/JavGuru/MxPorn (NSFW)",
     "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/MaxQHub.cs3",
     "name": "MaxQHub"
+  },
+  {
+    "iconUrl": "https://fcn.flwok.com/movieType/movie.webp",
+    "fileHash": "sha256-9569ba45bc47fd295c917d2efaf60eaba7443ea15024dabf7744edb21519af17",
+    "apiVersion": 1,
+    "repositoryUrl": "https://github.com/mdtt63729-ui/TestPlugins-by-aos",
+    "fileSize": 26728,
+    "status": 1,
+    "language": "en",
+    "authors": [
+      "aos",
+      "Kai"
+    ],
+    "tvTypes": [
+      "Movie",
+      "TvSeries",
+      "Anime"
+    ],
+    "version": 4,
+    "internalName": "FilmyZilla",
+    "description": "FilmyZilla - Hindi movies & series 4K/1080p",
+    "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/FilmyZilla.cs3",
+    "name": "FilmyZilla"
   }
 ]
