@@ -1,10 +1,10 @@
 [
   {
     "iconUrl": "https://fcn.flwok.com/movieType/movie.webp",
-    "fileHash": "sha256-66fe88303d1cad1fe8f1ad59d93f60e412711a6e51337e22ccc24ea6bbc8047d",
+    "fileHash": "sha256-3a3ad379cbfb7351991239d748ff9950deaa2583f0842bf4c2f0b3924429f3ec",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/mdtt63729-ui/TestPlugins-by-aos",
-    "fileSize": 65462,
+    "fileSize": 91510,
     "status": 1,
     "language": "en",
     "authors": [
@@ -13,11 +13,12 @@
     ],
     "tvTypes": [
       "Movie",
-      "TvSeries"
+      "TvSeries",
+      "NSFW"
     ],
     "version": 4,
     "internalName": "AllProviders",
-    "description": "MovieBox - Indian movies & series up to 2160p",
+    "description": "MaxQ Hub - Eporner/xHamster/MissAV/BestJavPorn/JavGuru/MxPorn (NSFW)",
     "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/AllProviders.cs3",
     "name": "AllProviders"
   },
