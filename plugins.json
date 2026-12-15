@@ -1,10 +1,10 @@
 [
   {
-    "iconUrl": "https://4khdhub.shop/favicon.ico",
-    "fileHash": "sha256-650971e51312da597798f5160ddfc1266bcac3d16c720db0e06e2489d76efd4a",
+    "iconUrl": "https://fcn.flwok.com/movieType/movie.webp",
+    "fileHash": "sha256-6ca0a2adb0569cc0b9e7eccf9766c5e1b4ecf109c94f30da15ee28cf4e648f0f",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/mdtt63729-ui/TestPlugins-by-aos",
-    "fileSize": 15420,
+    "fileSize": 26917,
     "status": 1,
     "language": "en",
     "authors": [
@@ -13,11 +13,12 @@
     ],
     "tvTypes": [
       "Movie",
-      "TvSeries"
+      "TvSeries",
+      "Anime"
     ],
     "version": 4,
     "internalName": "AllProviders",
-    "description": "UHDMovies+ (4KHDHub) - Hindi movies & series, 4K/1080p",
+    "description": "FilmyFly - Hindi movies & series direct links",
     "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/AllProviders.cs3",
     "name": "AllProviders"
   },
