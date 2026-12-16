@@ -19,6 +19,7 @@ import com.lagradost.cloudstream3.newMovieSearchResponse
 import com.lagradost.cloudstream3.newTvSeriesLoadResponse
 import com.lagradost.cloudstream3.utils.ExtractorLink
 import com.lagradost.cloudstream3.utils.ExtractorLinkType
+import com.lagradost.cloudstream3.utils.loadExtractor
 import com.lagradost.cloudstream3.utils.newExtractorLink
 import org.json.JSONArray
 import org.json.JSONObject
@@ -115,6 +116,7 @@ class AllMovieLandProvider : MainAPI() {
 
     // ------------------------------------------------------------------ load
 
+    @Suppress("DEPRECATION_ERROR")
     override suspend fun load(url: String): LoadResponse? {
         val id = url.trimEnd('/').substringAfterLast('/').toIntOrNull() ?: return null
         val body = runCatching { app.get("$mainUrl/api/v1/movies/$id").text }.getOrNull()
