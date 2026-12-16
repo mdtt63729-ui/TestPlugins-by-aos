@@ -49,12 +49,12 @@ class AllMovieLandProvider : MainAPI() {
 
     override val mainPage = listOf(MainPageData("Home", "home", false))
 
-    /** Row labels in the order the app shows them, Bollywood and Indian first. */
+    /** Row labels: trending/popular first, then Hindi/Indian rows. */
     private val rowOrder = listOf(
+        "Popular movies and TV series",
+        "Last arriving",
         "Bollywood movies",
         "Bollywood series",
-        "Last arriving",
-        "Popular movies and TV series",
         "Hollywood movies",
         "Hollywood series",
         "Cartoons",
