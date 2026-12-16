@@ -1,12 +1,11 @@
-package com.allinone
+package com.filmyzilla
 
 import android.content.Context
 import com.lagradost.cloudstream3.plugins.CloudstreamPlugin
 import com.lagradost.cloudstream3.plugins.Plugin
-import com.filmyzilla.FilmyZillaProvider
 
 @CloudstreamPlugin
-class AllInOnePlugin : Plugin() {
+class FilmyZillaPlugin : Plugin() {
     override fun load(context: Context) {
         registerMainAPI(FilmyZillaProvider())
     }
