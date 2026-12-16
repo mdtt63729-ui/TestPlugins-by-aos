@@ -201,5 +201,29 @@
     "description": "Netmirror - Netflix, Prime Video, Disney+ Hotstar & Disney Studios (clean build, no popups)",
     "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/Netmirror.cs3",
     "name": "Netmirror"
+  },
+  {
+    "iconUrl": "https://github.com/SaurabhKaperwan/CSX/raw/refs/heads/master/VegaMovies/icon.jpg",
+    "fileHash": "sha256-d76009ffee5b7a14339bd2339c9f6070c34049b44675b400825ebc898ec10935",
+    "apiVersion": 1,
+    "repositoryUrl": "https://github.com/mdtt63729-ui/TestPlugins-by-aos",
+    "fileSize": 40864,
+    "status": 1,
+    "language": "hi",
+    "authors": [
+      "megix",
+      "Kai"
+    ],
+    "tvTypes": [
+      "TvSeries",
+      "Movie",
+      "AsianDrama",
+      "Anime"
+    ],
+    "version": 82,
+    "internalName": "VegaMovies",
+    "description": "VegaMovies + Rogmovies - Hindi movies & web series (clean build, no popups)",
+    "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/VegaMovies.cs3",
+    "name": "VegaMovies"
   }
 ]
