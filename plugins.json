@@ -42,5 +42,28 @@
     "description": "MovieBox - Indian movies & series up to 2160p",
     "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/MovieBox.cs3",
     "name": "MovieBox"
+  },
+  {
+    "iconUrl": "https://fcn.flwok.com/movieType/movie.webp",
+    "fileHash": "sha256-027d25e588cd35f840efeac1dcb7b0538f73100373d2426cd36b1348a2920c15",
+    "apiVersion": 1,
+    "repositoryUrl": "https://github.com/mdtt63729-ui/TestPlugins-by-aos",
+    "fileSize": 91413,
+    "status": 1,
+    "language": "en",
+    "authors": [
+      "aos",
+      "Kai"
+    ],
+    "tvTypes": [
+      "Movie",
+      "TvSeries",
+      "NSFW"
+    ],
+    "version": 4,
+    "internalName": "MaxQHub",
+    "description": "MaxQ Hub - Eporner/xHamster/MissAV/BestJavPorn/JavGuru/MxPorn (NSFW)",
+    "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/MaxQHub.cs3",
+    "name": "MaxQHub"
   }
 ]
