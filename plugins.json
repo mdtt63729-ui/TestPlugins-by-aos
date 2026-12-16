@@ -114,10 +114,10 @@
   },
   {
     "iconUrl": "https://flixfox.com/favicon.ico",
-    "fileHash": "sha256-9aba953a1c2bf4f322789e6bd9a36cb7abc956cfc61facb45381601e0746df71",
+    "fileHash": "sha256-ea730561f16384482c7bdf85f6311a6525bdf37f1afcc36ee43e50f4556a87a2",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/mdtt63729-ui/TestPlugins-by-aos",
-    "fileSize": 49516,
+    "fileSize": 51689,
     "status": 1,
     "language": "en",
     "authors": [
