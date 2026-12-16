@@ -1,0 +1,8 @@
+{
+  "name": "All-in-One CloudStream",
+  "description": "UHDMovies+ / MovieBox / MaxQ Hub / FilmyFly / FilmyZilla / FlixFox - one plugin, max-quality posters",
+  "manifestVersion": 1,
+  "pluginLists": [
+    "https://raw.githubusercontent.com/YOUR_USER/YOUR_REPO/builds/plugins.json"
+  ]
+}
