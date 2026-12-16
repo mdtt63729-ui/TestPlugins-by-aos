@@ -139,16 +139,17 @@ class FlixFoxProvider : MainAPI() {
     override val hasDownloadSupport = true
     override val supportedTypes = setOf(TvType.Movie, TvType.TvSeries, TvType.Anime)
 
-    // Home rows: Hindi -> Bengali -> Cartoons -> Others.
+    // Home rows: Trending first, Hindi next, Bengali at the very bottom.
     // Every row is filtered to content whose `languages` list contains Hindi
     // or Bengali, so English/other-language titles never reach the home feed.
     override val mainPage = mainPageOf(
         "home" to "Home",
+        "trending" to "🔥 Trending",
         "upcoming" to "Upcoming • India",
         "hindi" to "Hindi",
-        "bengali" to "Bengali",
         "cartoons" to "Cartoons",
         "others" to "Others",
+        "bengali" to "Bengali",
     )
 
     // ------------------------------------------------------------- transport
@@ -351,6 +352,7 @@ class FlixFoxProvider : MainAPI() {
     private data class HomeData(
         val shelves: List<Pair<Shelf, List<JSONObject>>>,
         val pool: List<JSONObject>,
+        val trending: List<JSONObject>,
         val fetchedAt: Long,
     )
 
@@ -369,9 +371,10 @@ class FlixFoxProvider : MainAPI() {
         }
 
         val shelved = shelfTask.awaitAll()
+        val trending = trendingTask.await()
         val all = shelved.flatMap { it.second } + catalogTask.await() +
-            premiumTask.await() + shortTask.await() + trendingTask.await()
-        HomeData(shelved, filterPool(all), System.currentTimeMillis())
+            premiumTask.await() + shortTask.await() + trending
+        HomeData(shelved, filterPool(all), filterPool(trending), System.currentTimeMillis())
     }
 
     @Volatile
@@ -473,24 +476,48 @@ class FlixFoxProvider : MainAPI() {
         val out = mutableListOf<HomePageList>()
         if (page <= 1) {
             val data = homeData()
-            upcomingShelf(data.pool).responses().takeIf { it.isNotEmpty() }
+            val pool = data.pool.filter { !it.isBangladeshi() }
+            val hindiPool = pool.filter { it.hasLang("Hindi") }
+            val bengaliOnly = pool.filter { !it.hasLang("Hindi") && it.hasLang("Bengali") }
+
+            data.trending.filter { it.hasLang("Hindi") }.responses().takeIf { it.isNotEmpty() }
+                ?.let { out += HomePageList("🔥 Trending", it) }
+            upcomingShelf(hindiPool).responses().takeIf { it.isNotEmpty() }
                 ?.let { out += HomePageList("⏳ Upcoming • India", it) }
             data.shelves.forEach { (shelf, items) ->
                 val title = shelf.rowTitle ?: return@forEach
-                val list = items.filter { !it.isBangladeshi() }.responses()
+                val list = items.filter { !it.isBangladeshi() && it.hasLang("Hindi") }.responses()
                 if (list.isNotEmpty()) out += HomePageList(title, list)
             }
+            bengaliOnly.responses().takeIf { it.isNotEmpty() }
+                ?.let { out += HomePageList("Bengali", it) }
             return newHomePageResponse(out, true)
         }
 
         val pool = pagePool(page)
-        val cartoons = pool.filter { it.isCartoon() }
+        val hindi = pool.filter { it.hasLang("Hindi") }
+        val bengaliOnly = pool.filter { !it.hasLang("Hindi") && it.hasLang("Bengali") }
+        val cartoons = hindi.filter { it.isCartoon() }
         val cartoonIds = cartoons.map { it.sid() }.toSet()
-        pool.filter { it.sid() !in cartoonIds }.responses().takeIf { it.isNotEmpty() }
-            ?.let { out += HomePageList("🎬 Hindi & Bengali", it) }
+        hindi.filter { it.sid() !in cartoonIds }.responses().takeIf { it.isNotEmpty() }
+            ?.let { out += HomePageList("🎬 Hindi", it) }
         cartoons.responses().takeIf { it.isNotEmpty() }
             ?.let { out += HomePageList("🧸 Cartoons", it) }
+        bengaliOnly.responses().takeIf { it.isNotEmpty() }
+            ?.let { out += HomePageList("Bengali", it) }
         return newHomePageResponse(out, pool.isNotEmpty())
+    }
+
+    private suspend fun trendingPage(page: Int): HomePageResponse {
+        val items = runCatching {
+            fetchObject(TRENDING, "page=$page&perPage=20")
+                ?.optJSONArray("data")
+                ?.objects()
+                ?: emptyList()
+        }.getOrDefault(emptyList())
+            .filter { it.isHindiBengali() && !it.isBangladeshi() }
+            .sortedByDescending { it.hasLang("Hindi") }
+        return newHomePageResponse("🔥 Trending", items.responses(), items.isNotEmpty())
     }
 
     /**
@@ -532,6 +559,7 @@ class FlixFoxProvider : MainAPI() {
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse =
         runCatching {
             when (request.data) {
+                "trending" -> trendingPage(page)
                 "upcoming" -> upcomingPage(page)
                 "hindi" -> languagePage("Hindi", page)
                 "bengali" -> languagePage("Bengali", page)
