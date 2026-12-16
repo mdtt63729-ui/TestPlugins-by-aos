@@ -38,3 +38,15 @@ Shared plugin index:
 ## Adult-content notice
 
 MaxQ Hub-এ adult/NSFW sources রয়েছে। Provider code-এ আলাদা age-verification gate নেই। কেবল আইনসঙ্গত ও বয়স-উপযোগী ব্যবহারের জন্য; প্রয়োজন হলে CloudStream-এর content controls ব্যবহার করুন।
+
+## Nuvio / Euthopiar plugin (this branch)
+
+This branch also ships a Nuvio Mobile / Euthopiar JavaScript provider for MovieBox India.
+
+Repository manifest URL:
+
+```
+https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/Nuvio-MovieBox/manifest.json
+```
+
+See [README-NUVIO.md](README-NUVIO.md) for install steps and [PRD.md](PRD.md) for the spec.

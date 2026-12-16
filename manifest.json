@@ -1,0 +1,30 @@
+{
+  "name": "TestPlugins by AOS - Nuvio Providers",
+  "version": "1.1.0",
+  "description": "Nuvio Mobile / Euthopiar plugin repository. MovieBox India stream resolver with original and dubbed audio, HLS/DASH/MP4 output and external subtitles.",
+  "author": "AOS (TestPlugins) - ported from the supplied MovieBox CloudStream provider",
+  "scrapers": [
+    {
+      "id": "moviebox-india",
+      "name": "MovieBox India",
+      "description": "Indian MovieBox source resolver with original/dubbed audio and subtitle support. Works in Nuvio Mobile and Euthopiar.",
+      "version": "1.1.0",
+      "filename": "providers/moviebox.js",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "enabled": true,
+      "hasSettings": false,
+      "contentLanguage": [
+        "hi",
+        "bn"
+      ],
+      "formats": [
+        "hls",
+        "dash",
+        "mp4"
+      ]
+    }
+  ]
+}

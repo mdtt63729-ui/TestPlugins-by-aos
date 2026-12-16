@@ -1,0 +1,10 @@
+{
+  "name": "moviebox-nuvio-provider",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MovieBox India provider repository for Nuvio Mobile",
+  "scripts": {
+    "check": "node --check providers/moviebox.js && node tests/manifest-check.js && node tests/provider-smoke.js",
+    "test": "node tests/manifest-check.js && node tests/provider-smoke.js"
+  }
+}
