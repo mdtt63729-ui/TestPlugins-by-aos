@@ -1,6 +1,7 @@
 package com.megix
 
 import com.lagradost.cloudstream3.MainAPI
+import com.lagradost.cloudstream3.mainPageOf
 import com.lagradost.cloudstream3.TvType
 import com.lagradost.cloudstream3.app
 import kotlinx.coroutines.runBlocking
