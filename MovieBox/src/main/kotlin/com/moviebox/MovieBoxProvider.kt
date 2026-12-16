@@ -142,14 +142,13 @@ class MovieBoxProvider : MainAPI() {
     override val hasDownloadSupport = true
     override val supportedTypes = setOf(TvType.Movie, TvType.TvSeries)
 
-    // Home rows are ordered exactly as requested:
-    // Hindi -> Bengali -> Cartoons -> Others (only Hindi/Bengali audio).
+    // Home rows: Hindi first, Bengali at the very bottom (only Hindi/Bengali audio).
     override val mainPage = mainPageOf(
         "home" to "Home",
         "hindi" to "Hindi",
-        "bangla" to "Bengali",
         "cartoons" to "Cartoons",
         "others" to "Others",
+        "bangla" to "Bengali",
     )
 
     // --------------------------------------------------------------- signing
@@ -385,7 +384,7 @@ class MovieBoxProvider : MainAPI() {
 
     /**
      * Home is a single paged feed so CloudStream's "next page" keeps working.
-     * Row order is fixed: Hindi -> Bengali -> Cartoons -> Others.
+     * Row order is fixed: Hindi -> Cartoons -> Others -> Bengali (last).
      * Only Hindi-dub and Bengali-dub subjects are used, so no other language
      * leaks onto the home screen.
      */
@@ -393,16 +392,14 @@ class MovieBoxProvider : MainAPI() {
         val rows = mutableListOf<HomePageList>()
         val (bangla, hindi, cartoons) = fetchHome(page)
 
-        hindi.takeIf { it.isNotEmpty() }?.let { rows += HomePageList("Hindi", it) }
-        bangla.takeIf { it.isNotEmpty() }?.let { rows += HomePageList("Bengali", it) }
-        cartoons.takeIf { it.isNotEmpty() }?.let { rows += HomePageList("Cartoons", it) }
-
         val cartoonIds = cartoons.mapNotNull { it.url }.toSet()
-        interleave(hindi, bangla)
-            .filterNot { it.url in cartoonIds }
-            .distinctBy { it.url }
-            .takeIf { it.isNotEmpty() }
-            ?.let { rows += HomePageList("Others", it) }
+        val hindiOnly = hindi.filterNot { it.url in cartoonIds }.distinctBy { it.url }
+        val banglaOnly = bangla.filterNot { it.url in cartoonIds }.distinctBy { it.url }
+
+        hindi.takeIf { it.isNotEmpty() }?.let { rows += HomePageList("Hindi", it) }
+        cartoons.takeIf { it.isNotEmpty() }?.let { rows += HomePageList("Cartoons", it) }
+        hindiOnly.takeIf { it.isNotEmpty() }?.let { rows += HomePageList("Others", it) }
+        banglaOnly.takeIf { it.isNotEmpty() }?.let { rows += HomePageList("Bengali", it) }
 
         return newHomePageResponse(rows, rows.isNotEmpty())
     }
