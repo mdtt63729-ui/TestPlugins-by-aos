@@ -27,6 +27,8 @@ jobs:
 
   deploy:
     needs: validate
+    # Pages only publishes from the default branch. Feature branches just validate.
+    if: github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
