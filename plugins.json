@@ -65,5 +65,28 @@
     "description": "MaxQ Hub - Eporner/xHamster/MissAV/BestJavPorn/JavGuru/MxPorn (NSFW)",
     "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/MaxQHub.cs3",
     "name": "MaxQHub"
+  },
+  {
+    "iconUrl": "https://fcn.flwok.com/movieType/movie.webp",
+    "fileHash": "sha256-85a6aa21b14a51fb15cb87d892446e36912edf0af470bc4790af5c763219eb0e",
+    "apiVersion": 1,
+    "repositoryUrl": "https://github.com/mdtt63729-ui/TestPlugins-by-aos",
+    "fileSize": 26904,
+    "status": 1,
+    "language": "en",
+    "authors": [
+      "aos",
+      "Kai"
+    ],
+    "tvTypes": [
+      "Movie",
+      "TvSeries",
+      "Anime"
+    ],
+    "version": 4,
+    "internalName": "FilmyFly",
+    "description": "FilmyFly - Hindi movies & series direct links",
+    "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/FilmyFly.cs3",
+    "name": "FilmyFly"
   }
 ]
