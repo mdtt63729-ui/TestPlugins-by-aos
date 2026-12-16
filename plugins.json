@@ -23,10 +23,10 @@
   },
   {
     "iconUrl": "https://fcn.flwok.com/movieType/movie.webp",
-    "fileHash": "sha256-e14bd344b8a6fb2fa8a49153df38c46e241fd5f10f3baa5ea60abd2cb93609f8",
+    "fileHash": "sha256-503e2b1f35bd39f60a90d8911de644045777c5c4d0b68b4c3071905991c036b7",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/mdtt63729-ui/TestPlugins-by-aos",
-    "fileSize": 65438,
+    "fileSize": 65601,
     "status": 1,
     "language": "en",
     "authors": [
