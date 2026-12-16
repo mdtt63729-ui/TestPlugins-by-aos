@@ -134,5 +134,28 @@
     "description": "FlixFox - India movies/series/anime (480/720 free, VIP 1080/4K)",
     "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/FlixFox.cs3",
     "name": "FlixFox"
+  },
+  {
+    "iconUrl": "https://img.elochkaigolochla.com/favicon.ico",
+    "fileHash": "sha256-c5b73c839b9209a951411c05615eb130411d757a4cfbe17b2f6b5a5f4094e8ba",
+    "apiVersion": 1,
+    "repositoryUrl": "https://github.com/mdtt63729-ui/TestPlugins-by-aos",
+    "fileSize": 19572,
+    "status": 1,
+    "language": "hi",
+    "authors": [
+      "aos",
+      "Kai"
+    ],
+    "tvTypes": [
+      "Movie",
+      "TvSeries",
+      "Cartoon"
+    ],
+    "version": 4,
+    "internalName": "AllMovieLand",
+    "description": "AllMovieLand - clean build: Bollywood/Hollywood movies & series, cartoons (no popups)",
+    "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/AllMovieLand.cs3",
+    "name": "AllMovieLand"
   }
 ]
