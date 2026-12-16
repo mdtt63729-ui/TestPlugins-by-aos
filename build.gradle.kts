@@ -13,8 +13,10 @@ buildscript {
 
     dependencies {
         classpath("com.android.tools.build:gradle:8.7.3")
-        // Use the reviewed, pinned CloudStream Gradle plugin from the uploaded
-        // project instead of a JitPack snapshot, which can 404 or vary by build.
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.0")
+        // The CloudStream gradle plugin is vendored into libs/ so the build does
+        // not depend on JitPack snapshots (they 404 or carry mismatched
+        // metadata whenever JitPack rebuilds them).
         classpath(
             files(
                 "libs/cloudstream-gradle-plugin.jar",
@@ -23,7 +25,6 @@ buildscript {
                 "libs/jadb-1.2.1.jar",
             )
         )
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.0")
     }
 }
 
@@ -53,7 +54,7 @@ subprojects {
     }
 
     android {
-        namespace = "com.example"
+        namespace = "com.cncverse"
 
         defaultConfig {
             minSdk = 21
