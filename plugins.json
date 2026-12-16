@@ -157,5 +157,27 @@
     "description": "AllMovieLand - clean build: Bollywood/Hollywood movies & series, cartoons (no popups)",
     "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/AllMovieLand.cs3",
     "name": "AllMovieLand"
+  },
+  {
+    "iconUrl": "https://fsi52.com/favicon-32x32.png",
+    "fileHash": "sha256-965b5674d7b02d0756385e136e554a1c3a8014cbf2459f0499b3313a73c196fb",
+    "apiVersion": 1,
+    "repositoryUrl": "https://github.com/mdtt63729-ui/TestPlugins-by-aos",
+    "fileSize": 20619,
+    "status": 1,
+    "language": "hi",
+    "authors": [
+      "aos",
+      "Kai"
+    ],
+    "tvTypes": [
+      "Movie",
+      "NSFW"
+    ],
+    "version": 4,
+    "internalName": "Desi18",
+    "description": "Desi 18+ (FSi52 + DesiViral) - clean build, no popups or donation dialogs",
+    "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/Desi18.cs3",
+    "name": "Desi18"
   }
 ]
