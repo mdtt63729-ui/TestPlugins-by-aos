@@ -88,5 +88,28 @@
     "description": "FilmyFly - Hindi movies & series direct links",
     "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/FilmyFly.cs3",
     "name": "FilmyFly"
+  },
+  {
+    "iconUrl": "https://fcn.flwok.com/movieType/movie.webp",
+    "fileHash": "sha256-e55bf3391d9b05954d7ca6e400d725dd638428437afa914f488e0f6863149dbe",
+    "apiVersion": 1,
+    "repositoryUrl": "https://github.com/mdtt63729-ui/TestPlugins-by-aos",
+    "fileSize": 26720,
+    "status": 1,
+    "language": "en",
+    "authors": [
+      "aos",
+      "Kai"
+    ],
+    "tvTypes": [
+      "Movie",
+      "TvSeries",
+      "Anime"
+    ],
+    "version": 4,
+    "internalName": "FilmyZilla",
+    "description": "FilmyZilla - Hindi movies & series 4K/1080p",
+    "url": "https://raw.githubusercontent.com/mdtt63729-ui/TestPlugins-by-aos/builds/FilmyZilla.cs3",
+    "name": "FilmyZilla"
   }
 ]
