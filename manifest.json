@@ -122,8 +122,8 @@
     {
       "id": "netmirror",
       "name": "NetMirror",
-      "description": "Netflix, Prime Video and Hotstar via NetMirror mobile APIs: session cookie verification, API host discovery, adaptive HLS with multi-audio/subtitle detection and VDRK subtitle fallback. Handles both getStreams(mediaInfo) and legacy positional calls.",
-      "version": "1.1.0",
+      "description": "Netflix, Prime Video and Hotstar via NetMirror mobile APIs: session cookie verification, API host discovery, adaptive HLS with multi-audio/subtitle detection and VDRK subtitle fallback. Hard 8s deadline so it always answers within Nuvio's timeout.",
+      "version": "1.2.0",
       "author": "CloudStream Port",
       "supportedTypes": [
         "movie",

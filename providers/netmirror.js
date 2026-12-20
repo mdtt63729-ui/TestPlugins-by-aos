@@ -30,7 +30,7 @@ var activeVerifyBase = VERIFY_BASES[0];
 /* ---------- helpers ---------- */
 
 function safeFetch(url, options, timeoutMs) {
-    timeoutMs = timeoutMs || 3200;
+    timeoutMs = timeoutMs || 2500;
     var timer;
     var timeoutPromise = new Promise(function(_, reject) {
         timer = setTimeout(function() {
@@ -135,7 +135,7 @@ async function refreshApiBase() {
                     'User-Agent': DEFAULT_HEADERS['User-Agent'],
                     'Accept': 'application/json'
                 }
-            }, 2200);
+            }, 1800);
             if (!res.ok) throw new Error('HTTP ' + res.status);
             var json = await res.json();
             if (json && json.token_hash && typeof atob === 'function') {
@@ -163,7 +163,7 @@ async function postVerifyWithRedirect(startVerifyUrl, formBody) {
             },
             body: formBody,
             redirect: 'manual'
-        }, 5500);
+        }, 3500);
         var setCookie = getHeader(res.headers, 'set-cookie');
         if (setCookie && setCookie.indexOf('t_hash_t=') >= 0) {
             var m = setCookie.match(/t_hash_t=([^;]+)/);
@@ -203,7 +203,7 @@ async function queryVdrkSubtitles(tmdbId, isMovie, sNum, eNum) {
         var subUrl = isMovie
             ? (SUB_VDRK_URL + '/movie/' + encodeURIComponent(tmdbId))
             : (SUB_VDRK_URL + '/tv/' + encodeURIComponent(tmdbId) + '/' + sNum + '/' + eNum);
-        var res = await safeFetch(subUrl, { headers: { 'User-Agent': DEFAULT_HEADERS['User-Agent'] } }, 4500);
+        var res = await safeFetch(subUrl, { headers: { 'User-Agent': DEFAULT_HEADERS['User-Agent'] } }, 3000);
         if (!res.ok) return [];
         var list = await res.json();
         if (!Array.isArray(list)) return [];
@@ -431,7 +431,7 @@ async function resolveMetadata(tmdbId, mediaType, extraArgs) {
     if (!title || !year || !origLang || (!isMovie && (!lastYear || seasons.length === 0))) {
         try {
             var tmdbType = isMovie ? 'movie' : 'tv';
-            var res = await safeFetch(TMDB_PROXY_URL + '/' + tmdbType + '/' + tmdbId + '?language=en-US', {}, 2500);
+            var res = await safeFetch(TMDB_PROXY_URL + '/' + tmdbType + '/' + tmdbId + '?language=en-US', {}, 2000);
             if (res.ok) {
                 var data = await res.json();
                 title = title || data.title || data.name || '';
@@ -1247,6 +1247,22 @@ function pick(obj, keys) {
     return '';
 }
 
+var DEADLINE_MS = 8000;
+
+function withDeadline(promise, ms) {
+    return new Promise(function(resolve) {
+        var done = false;
+        var timer = setTimeout(function() {
+            if (!done) { done = true; resolve(null); }
+        }, ms);
+        Promise.resolve(promise).then(function(val) {
+            if (!done) { done = true; clearTimeout(timer); resolve(val); }
+        }, function() {
+            if (!done) { done = true; clearTimeout(timer); resolve(null); }
+        });
+    });
+}
+
 async function getStreams(mediaInfo, mediaType, season, episode, extraArgs) {
     var info = normalizeCallArgs(mediaInfo, mediaType, season, episode, extraArgs);
 
@@ -1259,7 +1275,7 @@ async function getStreams(mediaInfo, mediaType, season, episode, extraArgs) {
     var sNum = Number(pick(info, ['season', 'seasonNumber', 'season_number'])) || 1;
     var eNum = Number(pick(info, ['episode', 'episodeNumber', 'episode_number'])) || 1;
 
-    try {
+    var work = (async function() {
         var vdrkPromise = queryVdrkSubtitles(tmdbId, isMovie, sNum, eNum);
         var init = await Promise.all([
             resolveMetadata(tmdbId, rawType, info),
@@ -1276,7 +1292,15 @@ async function getStreams(mediaInfo, mediaType, season, episode, extraArgs) {
         resolved.sort(function(a, b) {
             return (b._maxPixels || 0) - (a._maxPixels || 0);
         });
-        var streams = resolved.map(function(entry) { return entry.stream; });
+        return resolved.map(function(entry) { return entry.stream; });
+    })();
+
+    try {
+        var streams = await withDeadline(work, DEADLINE_MS);
+        if (!streams) {
+            console.log('[NetMirror] deadline hit (' + DEADLINE_MS + 'ms), returning empty list');
+            return [];
+        }
         console.log('[NetMirror] Discovered ' + streams.length + ' stream(s)');
         return streams;
     } catch (e) {
