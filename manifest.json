@@ -97,8 +97,8 @@
     {
       "id": "maxqhub",
       "name": "MaxQHub",
-      "description": "Adult content hub aggregating Eporner, xHamster, MissAV, MxPorn, BestJavPorn and JavGuru into direct MP4/HLS streams. NSFW.",
-      "version": "1.0.0",
+      "description": "Adult content hub aggregating Eporner, xHamster, MissAV, MxPorn, BestJavPorn and JavGuru into direct MP4/HLS streams. NSFW. Hard 8s deadline, per-source cap 6s.",
+      "version": "1.1.0",
       "author": "CloudStream Port",
       "supportedTypes": [
         "movie",
@@ -170,8 +170,8 @@
     {
       "id": "vegamovies",
       "name": "VegaMovies",
-      "description": "VegaMovies / RogMovies DLE provider with dynamic domain lookup, download button parsing and V-Cloud / HubCloud direct link extraction.",
-      "version": "1.0.0",
+      "description": "VegaMovies / RogMovies DLE provider with dynamic domain lookup, download button parsing and V-Cloud / HubCloud direct link extraction. Hard 8s deadline so it always answers within Nuvio's timeout.",
+      "version": "1.1.0",
       "author": "CloudStream Port",
       "supportedTypes": [
         "movie",

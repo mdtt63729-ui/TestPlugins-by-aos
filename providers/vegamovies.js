@@ -20,7 +20,7 @@ var UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, l
 var resolvedHosts = null;
 
 function safeFetch(url, options, timeoutMs) {
-    timeoutMs = timeoutMs || 6000;
+    timeoutMs = timeoutMs || 2500;
     var timer;
     return Promise.race([
         fetch(url, options),
@@ -38,7 +38,7 @@ async function getText(url, referer, timeoutMs, method, body) {
             opts.body = body;
             headers['Content-Type'] = 'application/x-www-form-urlencoded';
         }
-        var res = await safeFetch(url, opts, timeoutMs || 6500);
+        var res = await safeFetch(url, opts, timeoutMs || 3000);
         if (!res || !res.ok) return '';
         return await res.text();
     } catch (_) { return ''; }
@@ -46,7 +46,7 @@ async function getText(url, referer, timeoutMs, method, body) {
 
 async function getJson(url, timeoutMs) {
     try {
-        var res = await safeFetch(url, { headers: { 'User-Agent': UA, 'Accept': 'application/json' } }, timeoutMs || 3500);
+        var res = await safeFetch(url, { headers: { 'User-Agent': UA, 'Accept': 'application/json' } }, timeoutMs || 2000);
         if (!res || !res.ok) return null;
         return await res.json();
     } catch (_) { return null; }
@@ -424,11 +424,45 @@ async function _getStreams(tmdbId, mediaType, season, episode, extraArgs) {
 
 function detailUrlSafe(u) { return u; }
 
-async function getStreams(tmdbId, mediaType, season, episode, extraArgs) {
+/* ---------- shared entry helpers ---------- */
+
+var DEADLINE_MS = 8000;
+
+function normalizeCallArgs(a, b, c, d, e) {
+    var callArgs = (typeof globalThis !== 'undefined' && globalThis.__CALL_ARGS__) || {};
+    var info = {};
+    if (a && typeof a === 'object') {
+        Object.assign(info, callArgs, a);
+    } else {
+        Object.assign(info, callArgs);
+        if (a !== undefined && a !== null && a !== '') info.tmdbId = a;
+        if (b) info.mediaType = b;
+        if (c !== undefined && c !== null && c !== '') info.season = c;
+        if (d !== undefined && d !== null && d !== '') info.episode = d;
+        if (e && typeof e === 'object') Object.assign(info, e);
+    }
+    return info;
+}
+
+function pickArg(obj, keys) {
+    for (var i = 0; i < keys.length; i++) {
+        var v = obj[keys[i]];
+        if (v !== undefined && v !== null && v !== '') return v;
+    }
+    return '';
+}
+
+async function getStreams(mediaInfo, mediaType, season, episode, extraArgs) {
+    var info = normalizeCallArgs(mediaInfo, mediaType, season, episode, extraArgs);
+    var tmdbId = String(pickArg(info, ['tmdbId', 'tmdb_id', 'tmdbID', 'id']) || '').trim();
+    if (!tmdbId || /^tt\d+/i.test(tmdbId)) return [];
+    var type = String(pickArg(info, ['mediaType', 'media_type', 'type']) || 'movie').toLowerCase();
+    var sNum = Number(pickArg(info, ['season', 'seasonNumber', 'season_number'])) || 1;
+    var eNum = Number(pickArg(info, ['episode', 'episodeNumber', 'episode_number'])) || 1;
     try {
         return await Promise.race([
-            _getStreams(tmdbId, mediaType, season, episode, extraArgs),
-            new Promise(function(resolve) { setTimeout(function() { resolve([]); }, 16000); })
+            _getStreams(tmdbId, type, sNum, eNum, info),
+            new Promise(function(resolve) { setTimeout(function() { resolve([]); }, DEADLINE_MS); })
         ]);
     } catch (_) {
         return [];

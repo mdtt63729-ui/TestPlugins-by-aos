@@ -24,7 +24,7 @@ var TMDB_PROXY_URL = 'https://db.wecollege.net/3';
 var UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36';
 
 function safeFetch(url, options, timeoutMs) {
-    timeoutMs = timeoutMs || 6500;
+    timeoutMs = timeoutMs || 2500;
     var timer;
     return Promise.race([
         fetch(url, options),
@@ -36,7 +36,7 @@ async function getText(url, referer, timeoutMs) {
     try {
         var headers = { 'User-Agent': UA, 'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8', 'Accept-Language': 'en-US,en;q=0.9' };
         if (referer) headers['Referer'] = referer;
-        var res = await safeFetch(url, { headers: headers }, timeoutMs || 6500);
+        var res = await safeFetch(url, { headers: headers }, timeoutMs || 3000);
         if (!res || !res.ok) return '';
         return await res.text();
     } catch (_) { return ''; }
@@ -44,7 +44,7 @@ async function getText(url, referer, timeoutMs) {
 
 async function getJson(url, timeoutMs) {
     try {
-        var res = await safeFetch(url, { headers: { 'User-Agent': UA, 'Accept': 'application/json' } }, timeoutMs || 3200);
+        var res = await safeFetch(url, { headers: { 'User-Agent': UA, 'Accept': 'application/json' } }, timeoutMs || 2000);
         if (!res || !res.ok) return null;
         return await res.json();
     } catch (_) { return null; }
@@ -193,7 +193,7 @@ function makeStream(src, meta, isMovie, sNum, eNum, url, quality, type, referer,
 
 async function epornerSearch(query) {
     var slug = encodeURIComponent(query.trim()).replace(/%20/g, '-');
-    var html = await getText(SOURCES.eporner + '/search/' + slug + '/', SOURCES.eporner + '/', 8000);
+    var html = await getText(SOURCES.eporner + '/search/' + slug + '/', SOURCES.eporner + '/', 3000);
     if (!html) return [];
     var out = [], seen = {}, re = /<a\b[^>]*href=["']([^"']*\/video-[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, m;
     var idx = html.indexOf('id="vidresults"');
@@ -220,7 +220,7 @@ async function epornerResolve(item, meta, isMovie, sNum, eNum) {
     if (!idm) return [];
     var videoId = idm[1];
     var embedUrl = SOURCES.eporner + '/embed/' + videoId + '/';
-    var embedHtml = await getText(embedUrl, videoUrl, 8000);
+    var embedHtml = await getText(embedUrl, videoUrl, 3000);
     if (!embedHtml) return [];
     var hashRaw = (embedHtml.match(/EP\.video\.player\.hash\s*=\s*['"]([^'"]+)['"]/) || embedHtml.match(/hash\s*[:=]\s*["']([\da-fA-F]{32})["']/) || [])[1];
     if (!hashRaw) return [];
@@ -230,7 +230,7 @@ async function epornerResolve(item, meta, isMovie, sNum, eNum) {
     var xhrUrl = SOURCES.eporner + '/xhr/video/' + videoId + '?hash=' + encodeURIComponent(hash) +
         '&domain=www.eporner.com&pixelRatio=1&playerWidth=0&playerHeight=0&fallback=false&embed=true' +
         '&supportedFormats=hls,dash,h265,vp9,av1,mp4&_=' + Date.now();
-    var body = await getText(xhrUrl, embedUrl, 8000);
+    var body = await getText(xhrUrl, embedUrl, 3000);
     if (!body) return [];
     var root;
     try { root = JSON.parse(body); } catch (_) { return []; }
@@ -259,7 +259,7 @@ async function epornerResolve(item, meta, isMovie, sNum, eNum) {
 /* ------------------------------- xHamster ------------------------------- */
 
 async function xhamsterSearch(query) {
-    var html = await getText(SOURCES.xhamster + '/search/' + encodeURIComponent(query.trim()), SOURCES.xhamster + '/', 8000);
+    var html = await getText(SOURCES.xhamster + '/search/' + encodeURIComponent(query.trim()), SOURCES.xhamster + '/', 3000);
     if (!html) return [];
     var marker = '"videoThumbProps":';
     var cursor = 0, arrText = null;
@@ -286,7 +286,7 @@ async function xhamsterSearch(query) {
 }
 
 async function xhamsterResolve(item, meta, isMovie, sNum, eNum) {
-    var html = await getText(item.url, SOURCES.xhamster + '/', 8000);
+    var html = await getText(item.url, SOURCES.xhamster + '/', 3000);
     if (!html) return [];
     var normalized = html.replace(/\\\//g, '/');
     var masters = extractExtensionUrls(html, 'm3u8');
@@ -310,7 +310,7 @@ async function xhamsterResolve(item, meta, isMovie, sNum, eNum) {
 /* -------------------------------- MissAV -------------------------------- */
 
 async function missavSearch(query) {
-    var html = await getText(SOURCES.missav + '/en/search/' + encodeURIComponent(query.trim()), SOURCES.missav + '/', 8000);
+    var html = await getText(SOURCES.missav + '/en/search/' + encodeURIComponent(query.trim()), SOURCES.missav + '/', 3000);
     if (!html || html.indexOf('Just a moment') >= 0) return [];
     var chunks = html.split(/<div[^>]*class=["'][^"']*thumbnail\s+group[^"']*["'][^>]*>/i).slice(1);
     var out = [], seen = {};
@@ -339,7 +339,7 @@ async function missavSearch(query) {
 }
 
 async function missavResolve(item, meta, isMovie, sNum, eNum) {
-    var html = await getText(item.url, SOURCES.missav + '/', 8000);
+    var html = await getText(item.url, SOURCES.missav + '/', 3000);
     if (!html) return [];
     var unpacked = unpackPacker(html);
     var links = [], seen = {};
@@ -369,8 +369,8 @@ function qualityRank(q) {
 /* -------------------------------- MxPorn -------------------------------- */
 
 async function mxpornSearch(query) {
-    var html = await getText(SOURCES.mxporn + '/search/' + encodeURIComponent(query.trim()) + '/', SOURCES.mxporn + '/', 8000);
-    if (!html) html = await getText(SOURCES.mxporn + '/search/' + encodeURIComponent(query.trim()), SOURCES.mxporn + '/', 8000);
+    var html = await getText(SOURCES.mxporn + '/search/' + encodeURIComponent(query.trim()) + '/', SOURCES.mxporn + '/', 3000);
+    if (!html) html = await getText(SOURCES.mxporn + '/search/' + encodeURIComponent(query.trim()), SOURCES.mxporn + '/', 3000);
     if (!html) return [];
     var out = [], seen = {}, re = /<a\b([^>]*class=["'][^"']*\bvideo\b[^"']*["'][^>]*)>([\s\S]*?)<\/a>/gi, m;
     while ((m = re.exec(html)) !== null) {
@@ -396,7 +396,7 @@ async function mxpornSearch(query) {
 }
 
 async function mxpornResolve(item, meta, isMovie, sNum, eNum) {
-    var html = await getText(item.url, SOURCES.mxporn + '/', 8000);
+    var html = await getText(item.url, SOURCES.mxporn + '/', 3000);
     if (!html) return [];
     var links = [], seen = {};
     var re = /<(?:video|source)\b[^>]*\bsrc=["']([^"']+)["']/gi, m;
@@ -441,13 +441,13 @@ function parseBestJavCards(html) {
 }
 
 async function bestjavSearch(query) {
-    var html = await getText(SOURCES.bestjavporn + '/en/search/' + encodeURIComponent(query.trim()) + '/', SOURCES.bestjavporn + '/', 8000);
+    var html = await getText(SOURCES.bestjavporn + '/en/search/' + encodeURIComponent(query.trim()) + '/', SOURCES.bestjavporn + '/', 3000);
     if (!html || html.indexOf('Just a moment') >= 0) return [];
     return parseBestJavCards(html).slice(0, 20);
 }
 
 async function bestjavResolve(item, meta, isMovie, sNum, eNum) {
-    var html = await getText(item.url, SOURCES.bestjavporn + '/', 8000);
+    var html = await getText(item.url, SOURCES.bestjavporn + '/', 3000);
     if (!html) return [];
     var streams = [], seen = {};
     function addMp4(u, ref) {
@@ -461,7 +461,7 @@ async function bestjavResolve(item, meta, isMovie, sNum, eNum) {
     title = decodeEntities(stripTags(title));
     var code = (title.match(/[A-Za-z0-9]{2,12}-\d{2,8}/) || item.url.match(/[A-Za-z0-9]{2,12}-\d{2,8}/) || [])[0];
     if (code && !streams.length) {
-        var html2 = await getText(SOURCES.bestjavporn + '/en/search/' + encodeURIComponent(code) + '/', item.url, 8000);
+        var html2 = await getText(SOURCES.bestjavporn + '/en/search/' + encodeURIComponent(code) + '/', item.url, 3000);
         if (html2) {
             var cards = parseBestJavCards(html2);
             cards.forEach(function(card) {
@@ -480,7 +480,7 @@ async function bestjavResolve(item, meta, isMovie, sNum, eNum) {
 /* -------------------------------- JavGuru -------------------------------- */
 
 async function javguruSearch(query) {
-    var html = await getText(SOURCES.javguru + '/?s=' + encodeURIComponent(query.trim()), SOURCES.javguru + '/', 8000);
+    var html = await getText(SOURCES.javguru + '/?s=' + encodeURIComponent(query.trim()), SOURCES.javguru + '/', 3000);
     if (!html) return [];
     var chunks = html.split(/<div[^>]*class=["'][^"']*inside-article[^"']*["'][^>]*>/i).slice(1);
     var out = [], seen = {};
@@ -504,7 +504,7 @@ async function javguruSearch(query) {
 }
 
 async function javguruResolve(item, meta, isMovie, sNum, eNum) {
-    var html = await getText(item.url, SOURCES.javguru + '/', 8000);
+    var html = await getText(item.url, SOURCES.javguru + '/', 3000);
     if (!html) return [];
     var gateways = [], seenG = {};
     var reG = /"iframe_url"\s*:\s*"([A-Za-z0-9+/=]+)"/g, m;
@@ -516,7 +516,7 @@ async function javguruResolve(item, meta, isMovie, sNum, eNum) {
     var streams = [], seen = {};
     for (var gi = 0; gi < gateways.length; gi++) {
         var gateway = gateways[gi];
-        var first = await getText(gateway, item.url, 8000);
+        var first = await getText(gateway, item.url, 3000);
         if (!first) continue;
         var base = (first.match(/base:\s*['"]([^'"]+)['"]/) || [])[1];
         var rtype = (first.match(/rtype:\s*['"]([^'"]+)['"]/) || [])[1];
@@ -527,7 +527,7 @@ async function javguruResolve(item, meta, isMovie, sNum, eNum) {
         while ((tm = reT.exec(box)) !== null) token += tm[1];
         if (!token) continue;
         var realUrl = base + '?' + rtype + 'r=' + token.split('').reverse().join('');
-        var real = await getText(realUrl, gateway, 8000);
+        var real = await getText(realUrl, gateway, 3000);
         if (!real) continue;
         var unpacked = unpackPacker(real);
         var config = unpacked || real;
@@ -593,7 +593,7 @@ async function runSource(key, meta, isMovie, sNum, eNum) {
     return out;
 }
 
-async function getStreams(tmdbId, mediaType, season, episode, extraArgs) {
+async function _rawGetStreams(tmdbId, mediaType, season, episode, extraArgs) {
     try {
         var isMovie = mediaType !== 'tv' && mediaType !== 'anime';
         var sNum = Number(season) || 1;
@@ -603,7 +603,7 @@ async function getStreams(tmdbId, mediaType, season, episode, extraArgs) {
         var settled = await Promise.all(keys.map(function(key) {
             return Promise.race([
                 runSource(key, meta, isMovie, sNum, eNum).catch(function() { return []; }),
-                new Promise(function(resolve) { setTimeout(function() { resolve([]); }, 22000); })
+                new Promise(function(resolve) { setTimeout(function() { resolve([]); }, 6000); })
             ]);
         }));
         var streams = [], seen = {};
@@ -619,6 +619,51 @@ async function getStreams(tmdbId, mediaType, season, episode, extraArgs) {
         }
         streams.sort(function(a, b) { return qualityRank(b.quality) - qualityRank(a.quality); });
         return streams;
+    } catch (_) {
+        return [];
+    }
+}
+
+/* ---------- shared entry helpers ---------- */
+
+var DEADLINE_MS = 8000;
+
+function normalizeCallArgs(a, b, c, d, e) {
+    var callArgs = (typeof globalThis !== 'undefined' && globalThis.__CALL_ARGS__) || {};
+    var info = {};
+    if (a && typeof a === 'object') {
+        Object.assign(info, callArgs, a);
+    } else {
+        Object.assign(info, callArgs);
+        if (a !== undefined && a !== null && a !== '') info.tmdbId = a;
+        if (b) info.mediaType = b;
+        if (c !== undefined && c !== null && c !== '') info.season = c;
+        if (d !== undefined && d !== null && d !== '') info.episode = d;
+        if (e && typeof e === 'object') Object.assign(info, e);
+    }
+    return info;
+}
+
+function pickArg(obj, keys) {
+    for (var i = 0; i < keys.length; i++) {
+        var v = obj[keys[i]];
+        if (v !== undefined && v !== null && v !== '') return v;
+    }
+    return '';
+}
+
+async function getStreams(mediaInfo, mediaType, season, episode, extraArgs) {
+    var info = normalizeCallArgs(mediaInfo, mediaType, season, episode, extraArgs);
+    var tmdbId = String(pickArg(info, ['tmdbId', 'tmdb_id', 'tmdbID', 'id']) || '').trim();
+    if (!tmdbId || /^tt\d+/i.test(tmdbId)) return [];
+    var type = String(pickArg(info, ['mediaType', 'media_type', 'type']) || 'movie').toLowerCase();
+    var sNum = Number(pickArg(info, ['season', 'seasonNumber', 'season_number'])) || 1;
+    var eNum = Number(pickArg(info, ['episode', 'episodeNumber', 'episode_number'])) || 1;
+    try {
+        return await Promise.race([
+            _rawGetStreams(tmdbId, type, sNum, eNum, info),
+            new Promise(function(resolve) { setTimeout(function() { resolve([]); }, DEADLINE_MS); })
+        ]);
     } catch (_) {
         return [];
     }
