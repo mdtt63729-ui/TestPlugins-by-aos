@@ -1,0 +1,79 @@
+{
+  "name": "Test Plugins (lite)",
+  "version": "1.0.0",
+  "scrapers": [
+    {
+      "id": "flixfox",
+      "name": "FlixFox",
+      "description": "FlixFox app API provider with AES-encrypted responses, catalogue search, season/episode lookup and multi-resolution HLS streams plus subtitles. Hard 8s deadline so it always answers within Nuvio's timeout.",
+      "version": "1.1.0",
+      "author": "CloudStream Port",
+      "supportedTypes": [
+        "movie",
+        "tv",
+        "anime"
+      ],
+      "filename": "providers/flixfox.js",
+      "enabled": true,
+      "hasSettings": false,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "logo": "https://api.fxmox.com/favicon.ico",
+      "contentLanguage": [
+        "hi",
+        "en",
+        "multi"
+      ]
+    },
+    {
+      "id": "netmirror",
+      "name": "NetMirror",
+      "description": "Netflix, Prime Video and Hotstar via NetMirror mobile APIs: session cookie verification, API host discovery, adaptive HLS with multi-audio/subtitle detection and VDRK subtitle fallback. Hard 8s deadline so it always answers within Nuvio's timeout.",
+      "version": "1.2.0",
+      "author": "CloudStream Port",
+      "supportedTypes": [
+        "movie",
+        "tv",
+        "anime"
+      ],
+      "filename": "providers/netmirror.js",
+      "enabled": true,
+      "hasSettings": false,
+      "formats": [
+        "m3u8"
+      ],
+      "logo": "https://net52.cc/favicon.ico",
+      "contentLanguage": [
+        "en",
+        "hi",
+        "multi"
+      ]
+    },
+    {
+      "id": "uhdmoviesplus",
+      "name": "UHDMovies+",
+      "description": "4KHDHub.shop provider: JSON search, embedded pack parsing, per-episode selection and hubcloud -> FSL R2 / 10Gbps / PixelDrain direct links. Hard 8s deadline so it always answers within Nuvio's timeout.",
+      "version": "1.1.0",
+      "author": "CloudStream Port",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/uhdmoviesplus.js",
+      "enabled": true,
+      "hasSettings": false,
+      "formats": [
+        "mp4",
+        "m3u8"
+      ],
+      "logo": "https://4khdhub.shop/favicon.ico",
+      "contentLanguage": [
+        "hi",
+        "en",
+        "multi"
+      ]
+    }
+  ]
+}
