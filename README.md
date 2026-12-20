@@ -50,3 +50,12 @@ Three providers were rebuilt on top of this bundle and are newer than the copies
 | `maxqhub` | Per-source cap 6s, 8s hard deadline, tighter timeouts, dual entry |
 
 A hard deadline means the provider always returns a list (possibly empty) within the limit instead of hanging until Nuvio marks it "Not responding".
+
+## Deadline policy (all providers on this branch)
+
+Every provider on this branch now answers within a fixed limit instead of hanging until Nuvio marks it "Not responding":
+
+- hard 8s deadline on the whole `getStreams` call, empty list returned on timeout
+- per-request timeouts capped at 3s (defaults lowered to 2.5s)
+- dual entry contract: `getStreams(mediaInfo)` object and legacy positional args both work
+- errors never propagate — the provider returns `[]` instead of throwing

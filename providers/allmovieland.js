@@ -182,7 +182,7 @@ async function searchCandidates(title) {
 
     for (var i = 0; i < queries.length; i++) {
         var url = BASE_URL + '/api/v1/new-search/movies?title=' + encodeURIComponent(queries[i].trim()) + '&limit=40';
-        var data = await getJson(url, { headers: HEADERS }, 4200);
+        var data = await getJson(url, { headers: HEADERS }, 3000);
         var arr = data && Array.isArray(data.results) ? data.results : [];
         if (arr.length) return arr;
     }
@@ -208,7 +208,7 @@ async function getStreams(tmdbId, mediaType, season, episode, extraArgs) {
         var mediaId = best.kinopoisk_id || best.id;
         if (!mediaId) return [];
 
-        var detail = await getJson(BASE_URL + '/api/v1/movies/' + mediaId, { headers: HEADERS }, 4500);
+        var detail = await getJson(BASE_URL + '/api/v1/movies/' + mediaId, { headers: HEADERS }, 3000);
         var res = detail && detail.result;
         if (!res) return [];
         var players = Array.isArray(res.player) ? res.player : [];
@@ -262,9 +262,62 @@ async function getStreams(tmdbId, mediaType, season, episode, extraArgs) {
     }
 }
 
-if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { getStreams: getStreams };
+/* ===== Nuvio entry wrapper: dual contract + hard deadline (added) ===== */
+var __DEADLINE_MS = 8000;
+
+function __normalizeCallArgs(a, b, c, d, e) {
+    var callArgs = (typeof globalThis !== 'undefined' && globalThis.__CALL_ARGS__) || {};
+    var info = {};
+    if (a && typeof a === 'object') {
+        Object.assign(info, callArgs, a);
+    } else {
+        Object.assign(info, callArgs);
+        if (a !== undefined && a !== null && a !== '') info.tmdbId = a;
+        if (b) info.mediaType = b;
+        if (c !== undefined && c !== null && c !== '') info.season = c;
+        if (d !== undefined && d !== null && d !== '') info.episode = d;
+        if (e && typeof e === 'object') Object.assign(info, e);
+    }
+    return info;
 }
-if (typeof globalThis !== 'undefined') {
-    globalThis.getStreams = getStreams;
+
+function __pickArg(obj, keys) {
+    for (var i = 0; i < keys.length; i++) {
+        var v = obj[keys[i]];
+        if (v !== undefined && v !== null && v !== '') return v;
+    }
+    return '';
 }
+
+function __withDeadline(promise, ms) {
+    return new Promise(function(resolve) {
+        var done = false;
+        var timer = setTimeout(function() {
+            if (!done) { done = true; resolve([]); }
+        }, ms);
+        Promise.resolve(promise).then(function(v) {
+            if (!done) { done = true; clearTimeout(timer); resolve(v || []); }
+        }, function() {
+            if (!done) { done = true; clearTimeout(timer); resolve([]); }
+        });
+    });
+}
+
+var __baseGetStreams = getStreams;
+
+getStreams = async function(mediaInfo, mediaType, season, episode, extraArgs) {
+    var info = __normalizeCallArgs(mediaInfo, mediaType, season, episode, extraArgs);
+    var tmdbId = String(__pickArg(info, ['tmdbId', 'tmdb_id', 'tmdbID', 'id']) || '').trim();
+    if (!tmdbId || /^tt\d+/i.test(tmdbId)) return [];
+    var type = String(__pickArg(info, ['mediaType', 'media_type', 'type']) || 'movie').toLowerCase();
+    var sNum = Number(__pickArg(info, ['season', 'seasonNumber', 'season_number'])) || 1;
+    var eNum = Number(__pickArg(info, ['episode', 'episodeNumber', 'episode_number'])) || 1;
+    try {
+        return await __withDeadline(__baseGetStreams(tmdbId, type, sNum, eNum, info), __DEADLINE_MS);
+    } catch (_) {
+        return [];
+    }
+};
+
+if (typeof module !== 'undefined' && module.exports) module.exports = { getStreams: getStreams };
+if (typeof globalThis !== 'undefined') globalThis.getStreams = getStreams;

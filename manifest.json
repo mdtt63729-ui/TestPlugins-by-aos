@@ -5,8 +5,8 @@
     {
       "id": "allmovieland",
       "name": "AllMovieLand",
-      "description": "Movies and TV from the AllMovieLand app JSON backend (mapi.elochkaigolochla.com), HLS streams with translator/server labels.",
-      "version": "1.0.0",
+      "description": "Movies and TV from the AllMovieLand app JSON backend (mapi.elochkaigolochla.com), HLS streams with translator/server labels. Hard 8s deadline so it always answers within Nuvio's timeout.",
+      "version": "1.1.0",
       "author": "CloudStream Port",
       "supportedTypes": [
         "movie",
@@ -28,8 +28,8 @@
     {
       "id": "filmyfly",
       "name": "FilmyFly",
-      "description": "Hindi dubbed movies and web series from FilmyFly (webfind JSON search -> linkmake -> filesdl direct R2 links).",
-      "version": "1.0.0",
+      "description": "Hindi dubbed movies and web series from FilmyFly (webfind JSON search -> linkmake -> filesdl direct R2 links). Hard 8s deadline so it always answers within Nuvio's timeout.",
+      "version": "1.1.0",
       "author": "CloudStream Port",
       "supportedTypes": [
         "movie",
@@ -50,8 +50,8 @@
     {
       "id": "filmyzilla",
       "name": "FilmyZilla",
-      "description": "Bollywood, Hollywood and South Hindi movies and web series from FilmyZilla with hubcdn/hubcloud direct link resolution.",
-      "version": "1.0.0",
+      "description": "Bollywood, Hollywood and South Hindi movies and web series from FilmyZilla with hubcdn/hubcloud direct link resolution. Hard 8s deadline so it always answers within Nuvio's timeout.",
+      "version": "1.1.0",
       "author": "CloudStream Port",
       "supportedTypes": [
         "movie",
@@ -72,8 +72,8 @@
     {
       "id": "flixfox",
       "name": "FlixFox",
-      "description": "FlixFox app API provider with AES-encrypted responses, catalogue search, season/episode lookup and multi-resolution HLS streams plus subtitles.",
-      "version": "1.0.0",
+      "description": "FlixFox app API provider with AES-encrypted responses, catalogue search, season/episode lookup and multi-resolution HLS streams plus subtitles. Hard 8s deadline so it always answers within Nuvio's timeout.",
+      "version": "1.1.0",
       "author": "CloudStream Port",
       "supportedTypes": [
         "movie",
@@ -146,8 +146,8 @@
     {
       "id": "uhdmoviesplus",
       "name": "UHDMovies+",
-      "description": "4KHDHub.shop provider: JSON search, embedded pack parsing, per-episode selection and hubcloud -> FSL R2 / 10Gbps / PixelDrain direct links.",
-      "version": "1.0.0",
+      "description": "4KHDHub.shop provider: JSON search, embedded pack parsing, per-episode selection and hubcloud -> FSL R2 / 10Gbps / PixelDrain direct links. Hard 8s deadline so it always answers within Nuvio's timeout.",
+      "version": "1.1.0",
       "author": "CloudStream Port",
       "supportedTypes": [
         "movie",
@@ -192,8 +192,8 @@
     {
       "id": "9kmovies",
       "name": "9kMovies",
-      "description": "Bollywood/Hollywood movies and web series from 9kmovies (uptobhai gate -> Dood/StreamTape/direct links).",
-      "version": "1.0.0",
+      "description": "Bollywood/Hollywood movies and web series from 9kmovies (uptobhai gate -> Dood/StreamTape/direct links). Hard 8s deadline so it always answers within Nuvio's timeout.",
+      "version": "1.1.0",
       "author": "CloudStream Port",
       "supportedTypes": [
         "movie",
@@ -214,8 +214,8 @@
     {
       "id": "animedekho",
       "name": "AnimeDekho",
-      "description": "Anime and movies in Hindi dubbed from animedekho.tv (seasons/episodes -> NeoCDN/Abyass/GDMirrorbot/AWSStream/StreamRuby).",
-      "version": "1.0.0",
+      "description": "Anime and movies in Hindi dubbed from animedekho.tv (seasons/episodes -> NeoCDN/Abyass/GDMirrorbot/AWSStream/StreamRuby). Hard 8s deadline so it always answers within Nuvio's timeout.",
+      "version": "1.1.0",
       "author": "CloudStream Port",
       "supportedTypes": [
         "movie",
@@ -239,8 +239,8 @@
     {
       "id": "bollyflix",
       "name": "Bollyflix",
-      "description": "Bollywood/Hollywood/Anime movies and web series from Bollyflix (dynamic domain -> GDFlix/fastdlserver/direct).",
-      "version": "1.0.0",
+      "description": "Bollywood/Hollywood/Anime movies and web series from Bollyflix (dynamic domain -> GDFlix/fastdlserver/direct). Hard 8s deadline so it always answers within Nuvio's timeout.",
+      "version": "1.1.0",
       "author": "CloudStream Port",
       "supportedTypes": [
         "movie",
@@ -261,8 +261,8 @@
     {
       "id": "cinemaluxe",
       "name": "Cinemaluxe",
-      "description": "Movies and TV series from cinemalux.baby with public embed extractor resolution.",
-      "version": "1.0.0",
+      "description": "Movies and TV series from cinemalux.baby with public embed extractor resolution. Hard 8s deadline so it always answers within Nuvio's timeout.",
+      "version": "1.1.0",
       "author": "CloudStream Port",
       "supportedTypes": [
         "movie",
@@ -284,8 +284,8 @@
     {
       "id": "cncversemobile",
       "name": "CNC Verse Mobile",
-      "description": "NetMirror/NewTV mobile API client (Netflix, Prime Video, Hotstar) with rotating domain resolver, t_hash_t cookie and adaptive HLS + captions.",
-      "version": "1.0.0",
+      "description": "NetMirror/NewTV mobile API client (Netflix, Prime Video, Hotstar) with rotating domain resolver, t_hash_t cookie and adaptive HLS + captions. Hard 8s deadline so it always answers within Nuvio's timeout.",
+      "version": "1.1.0",
       "author": "CloudStream Port",
       "supportedTypes": [
         "movie",
@@ -307,8 +307,8 @@
     {
       "id": "desiserials",
       "name": "DesiSerials",
-      "description": "Indian TV serials and episodes from desi-serials.to (episode pages -> Desi family/SpeedWatch/VkPrime/flow.tvlogy HLS/MP4).",
-      "version": "1.0.0",
+      "description": "Indian TV serials and episodes from desi-serials.to (episode pages -> Desi family/SpeedWatch/VkPrime/flow.tvlogy HLS/MP4). Hard 8s deadline so it always answers within Nuvio's timeout.",
+      "version": "1.1.0",
       "author": "CloudStream Port",
       "supportedTypes": [
         "tv",
@@ -329,8 +329,8 @@
     {
       "id": "einthusan",
       "name": "Einthusan",
-      "description": "South Asian movies from einthusan.tv (Tamil/Hindi/Telugu/Malayalam/Kannada/Bengali/Marathi/Punjabi) with direct MP4/HLS links via cdn1.einthusan.io.",
-      "version": "1.0.0",
+      "description": "South Asian movies from einthusan.tv (Tamil/Hindi/Telugu/Malayalam/Kannada/Bengali/Marathi/Punjabi) with direct MP4/HLS links via cdn1.einthusan.io. Hard 8s deadline so it always answers within Nuvio's timeout.",
+      "version": "1.1.0",
       "author": "CloudStream Port",
       "supportedTypes": [
         "movie"
@@ -357,8 +357,8 @@
     {
       "id": "emwbd",
       "name": "EmwBD",
-      "description": "Bangla/Hindi movies and series from emwbd1.fun (episode Stream button -> Dood/VidHide/embed resolvers).",
-      "version": "1.0.0",
+      "description": "Bangla/Hindi movies and series from emwbd1.fun (episode Stream button -> Dood/VidHide/embed resolvers). Hard 8s deadline so it always answers within Nuvio's timeout.",
+      "version": "1.1.0",
       "author": "CloudStream Port",
       "supportedTypes": [
         "movie",
@@ -380,8 +380,8 @@
     {
       "id": "fivemovierulz",
       "name": "5Movierulz",
-      "description": "Movies and series from 5movierulz with watch-online links resolved through VidHide/StreamWish/Mivalyo extractors.",
-      "version": "1.0.0",
+      "description": "Movies and series from 5movierulz with watch-online links resolved through VidHide/StreamWish/Mivalyo extractors. Hard 8s deadline so it always answers within Nuvio's timeout.",
+      "version": "1.1.0",
       "author": "CloudStream Port",
       "supportedTypes": [
         "movie",
@@ -402,8 +402,8 @@
     {
       "id": "hdo",
       "name": "HDO",
-      "description": "Multi-provider HDO stream resolver (HDO API by IMDb/TMDB/title) with HLS tracks and OpenSubtitles/WyZIE subtitles.",
-      "version": "1.0.0",
+      "description": "Multi-provider HDO stream resolver (HDO API by IMDb/TMDB/title) with HLS tracks and OpenSubtitles/WyZIE subtitles. Hard 8s deadline so it always answers within Nuvio's timeout.",
+      "version": "1.1.0",
       "author": "CloudStream Port",
       "supportedTypes": [
         "movie",
@@ -425,8 +425,8 @@
     {
       "id": "hdhub4u",
       "name": "HDHub4U",
-      "description": "Hindi movies and web series from HDHub4U (Typesense search -> HubCloud/HubCDN/HubDrive/HBLinks/HDStream4u -> FSL R2/PixelDrain/direct).",
-      "version": "1.0.0",
+      "description": "Hindi movies and web series from HDHub4U (Typesense search -> HubCloud/HubCDN/HubDrive/HBLinks/HDStream4u -> FSL R2/PixelDrain/direct). Hard 8s deadline so it always answers within Nuvio's timeout.",
+      "version": "1.1.0",
       "author": "CloudStream Port",
       "supportedTypes": [
         "movie",
@@ -447,8 +447,8 @@
     {
       "id": "hdmovie2",
       "name": "Hdmovie2",
-      "description": "Movies and TV series from hdmovie2 DooPlay site (player options -> doo_player_ajax -> HDm2/Abyass/embed resolvers).",
-      "version": "1.0.0",
+      "description": "Movies and TV series from hdmovie2 DooPlay site (player options -> doo_player_ajax -> HDm2/Abyass/embed resolvers). Hard 8s deadline so it always answers within Nuvio's timeout.",
+      "version": "1.1.0",
       "author": "CloudStream Port",
       "supportedTypes": [
         "movie",
@@ -469,8 +469,8 @@
     {
       "id": "istreamflare",
       "name": "IStreamFlare",
-      "description": "Movies, TV and live channels from IStreamFlare Android JSON API with AES-GCM envelope decode and Istreamcdn redirect resolver.",
-      "version": "1.0.0",
+      "description": "Movies, TV and live channels from IStreamFlare Android JSON API with AES-GCM envelope decode and Istreamcdn redirect resolver. Hard 8s deadline so it always answers within Nuvio's timeout.",
+      "version": "1.1.0",
       "author": "CloudStream Port",
       "supportedTypes": [
         "movie",

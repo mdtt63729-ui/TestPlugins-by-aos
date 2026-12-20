@@ -13,7 +13,7 @@ var TMDB_PROXY_URL = 'https://db.wecollege.net/3';
 function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
 
 function safeFetch(url, options, timeoutMs) {
-    timeoutMs = timeoutMs || 7000;
+    timeoutMs = timeoutMs || 2500;
     var timer;
     return Promise.race([
         fetch(url, options || {}),
@@ -25,13 +25,13 @@ async function request(url, opts, timeoutMs) {
     opts = opts || {};
     var headers = Object.assign({ 'User-Agent': UA }, opts.headers || {});
     try {
-        return await safeFetch(url, Object.assign({}, opts, { headers: headers }), timeoutMs || 8000);
+        return await safeFetch(url, Object.assign({}, opts, { headers: headers }), timeoutMs || 3000);
     } catch (_) { return null; }
 }
 
 async function getText(url, headers, timeoutMs) {
     try {
-        var res = await safeFetch(url, { headers: Object.assign({ 'User-Agent': UA }, headers || {}) }, Math.min(Number(timeoutMs) || 8000, 8000));
+        var res = await safeFetch(url, { headers: Object.assign({ 'User-Agent': UA }, headers || {}) }, Math.min(Number(timeoutMs) || 3000, 3000));
         if (!res) return '';
         var txt = await res.text();
         return txt || '';
@@ -81,7 +81,7 @@ async function resolveMetadata(tmdbId, mediaType, extraArgs) {
     if ((!title || !year || !origLang) && tmdbId) {
         try {
             var type = mediaType === 'movie' ? 'movie' : 'tv';
-            var data = await getJson(TMDB_PROXY_URL + '/' + type + '/' + tmdbId + '?language=en-US&append_to_response=external_ids', { 'User-Agent': UA }, 4500);
+            var data = await getJson(TMDB_PROXY_URL + '/' + type + '/' + tmdbId + '?language=en-US&append_to_response=external_ids', { 'User-Agent': UA }, 3000);
             if (data) {
                 title = title || data.title || data.name || '';
                 origTitle = origTitle || data.original_title || data.original_name || '';
@@ -201,7 +201,7 @@ function makeStream(url, referer, name, quality, extraHeaders) {
 }
 
 async function genericExtract(url, referer, name) {
-    var res = await safeFetch(url, { headers: { 'User-Agent': UA, 'Referer': referer || url }, redirect: 'follow' }, 9000).catch(function() { return null; });
+    var res = await safeFetch(url, { headers: { 'User-Agent': UA, 'Referer': referer || url }, redirect: 'follow' }, 3000).catch(function() { return null; });
     if (!res) return [];
     var finalUrl = res.url || url;
     var html = '';
@@ -235,7 +235,7 @@ function hubB64(s) { return b64Decode(s); }
 async function followRedirects(url, referer) {
     var cur = url;
     for (var hop = 0; hop < 6; hop++) {
-        var res = await safeFetch(cur, { redirect: 'manual', headers: { 'User-Agent': UA, 'Referer': referer || '', 'Range': 'bytes=0-1023' } }, 7000).catch(function() { return null; });
+        var res = await safeFetch(cur, { redirect: 'manual', headers: { 'User-Agent': UA, 'Referer': referer || '', 'Range': 'bytes=0-1023' } }, 3000).catch(function() { return null; });
         if (!res) return '';
         var loc = res.headers && (res.headers.get('location') || res.headers.get('Location'));
         if (loc) {
@@ -339,12 +339,12 @@ async function resolveHubCdn(url, referer) {
 
 async function extractDood(url, referer, name) {
     var out = [], seen = {};
-    var page = await getText(url, { 'User-Agent': UA, 'Referer': referer || url }, 9000);
+    var page = await getText(url, { 'User-Agent': UA, 'Referer': referer || url }, 3000);
     if (!page) return out;
     var base = baseOf(url);
     var path = (page.match(/\/pass_md5\/[^"'\s<>]+/i) || [])[0];
     if (path) {
-        var token = await getText(base + path, { 'User-Agent': UA, 'Referer': url }, 9000);
+        var token = await getText(base + path, { 'User-Agent': UA, 'Referer': url }, 3000);
         token = String(token || '').trim();
         if (token) {
             var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
@@ -370,7 +370,7 @@ async function extractDood(url, referer, name) {
 
 async function extractStreamTape(url, referer, name) {
     var out = [], seen = {};
-    var page = await getText(url, { 'User-Agent': UA, 'Referer': referer || url }, 9000);
+    var page = await getText(url, { 'User-Agent': UA, 'Referer': referer || url }, 3000);
     if (!page) return out;
     var patterns = [
         /getElementById\(['"]robotlink['"]\)\.innerHTML\s*=\s*['"]([^'"]+)['"]\s*\+\s*['"]([^'"]+)['"]/i,
@@ -404,7 +404,7 @@ async function extractVidHide(url, referer, name) {
 async function extractAbyass(url, referer, name) {
     var out = [], seen = {};
     var headers = { 'User-Agent': UA, 'Origin': 'https://playhydrax.com', 'Referer': 'https://playhydrax.com/' };
-    var html = await getText(url, headers, 9000);
+    var html = await getText(url, headers, 3000);
     if (!html) return out;
     var scripts = (html.match(/<script[^>]*>[\s\S]*?<\/script>/gi) || []).join('\n');
     var m = scripts.match(/const\s+datas\s*=\s*"([^"]*)"/) || scripts.match(/datas\s*=\s*"([^"]*)"/);
@@ -431,7 +431,7 @@ async function extractAbyass(url, referer, name) {
 
 async function extractGDFlix(url, referer, name) {
     var out = [], seen = {};
-    var page = await getText(url, { 'User-Agent': UA, 'Referer': referer || url }, 9000);
+    var page = await getText(url, { 'User-Agent': UA, 'Referer': referer || url }, 3000);
     if (!page) return out;
     var base = baseOf(url) || 'https://gdflix.dev';
     var fileName = (page.match(/Name\s*:\s*([^<\n]+)/i) || [])[1] || '';
@@ -524,7 +524,7 @@ async function resolveEmbed(url, referer, name) {
             pushAll(await extractVidHide(url, ref, name || 'Stream'));
         }
         if (!out.length && /rubystm|streamruby/i.test(host)) {
-            var ruby = await getText(url.replace(/\/e\/?$/, '').replace(/\/$/, ''), { 'User-Agent': UA, 'X-Requested-With': 'XMLHttpRequest', 'Referer': ref }, 9000);
+            var ruby = await getText(url.replace(/\/e\/?$/, '').replace(/\/$/, ''), { 'User-Agent': UA, 'X-Requested-With': 'XMLHttpRequest', 'Referer': ref }, 3000);
             if (ruby) {
                 var ru = ruby.match(/file\s*:\s*["']([^"']+)["']/i) || ruby.match(/file\s*:\s*\\"([^"\\]+)\\"/i);
                 if (ru) pushAll([{ url: decodeEntities(ru[1]).replace(/\\\//g, '/'), name: name || 'StreamRuby', quality: cleanQuality(ruby) || 'Auto' }]);
@@ -543,7 +543,7 @@ var hdhBase = '', hdhBaseAt = 0;
 
 async function syncHdhBase() {
     if (hdhBase && Date.now() - hdhBaseAt < 3600000) return hdhBase;
-    var j = await getJson(DOMAINS_URL, { 'User-Agent': HDH_UA }, 8000);
+    var j = await getJson(DOMAINS_URL, { 'User-Agent': HDH_UA }, 3000);
     var d = j && j.HDHUB4u ? String(j.HDHUB4u).trim().replace(/\/+$/, '') : '';
     hdhBase = /^https?:\/\//i.test(d) ? d : BASE_FALLBACK;
     hdhBaseAt = Date.now();
@@ -563,7 +563,7 @@ function cleanHdhTitle(raw) {
 async function searchHdh(query, page) {
     var base = await syncHdhBase();
     var url = TYPESENSE + '?q=' + encodeURIComponent(query) + '&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=' + (page || 1);
-    var j = await getJson(url, hdhHeaders(base + '/'), 10000);
+    var j = await getJson(url, hdhHeaders(base + '/'), 3000);
     var out = [], seen = {};
     if (j && Array.isArray(j.hits)) {
         j.hits.forEach(function(h) {
@@ -575,7 +575,7 @@ async function searchHdh(query, page) {
         });
     }
     if (!out.length) {
-        var html = await getText(base + '/?s=' + encodeURIComponent(query), hdhHeaders(base + '/'), 10000);
+        var html = await getText(base + '/?s=' + encodeURIComponent(query), hdhHeaders(base + '/'), 3000);
         var re = /<li[^>]*class=["'][^"']*thumb[^"']*["'][\s\S]*?<a[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, m;
         while ((m = re.exec(html))) {
             var u = absUrl(m[1], base + '/').replace(/^https?:\/\/[^/]+/i, base);
@@ -590,7 +590,7 @@ async function searchHdh(query, page) {
 function hdhDecodeRedirectLinks(url) {
     return (async function() {
         try {
-            var html = await getText(url, hdhHeaders(), 10000);
+            var html = await getText(url, hdhHeaders(), 3000);
             var re = /s\('o','([A-Za-z0-9+/=]+)'|ck\('_wp_http_\d+','([^']+)'/g, m, combined = '';
             while ((m = re.exec(html))) combined += (m[1] || m[2] || '');
             if (!combined) return '';
@@ -599,7 +599,7 @@ function hdhDecodeRedirectLinks(url) {
             var j = JSON.parse(b64Decode(step2));
             if (j.o) { var o = b64Decode(j.o); if (/^https?:\/\//i.test(o)) return o; }
             if (j.blog_url) {
-                var body = await getText(absUrl(j.blog_url, url) + '?re=' + encodeURIComponent(b64Decode(j.data || '')), hdhHeaders(), 10000);
+                var body = await getText(absUrl(j.blog_url, url) + '?re=' + encodeURIComponent(b64Decode(j.data || '')), hdhHeaders(), 3000);
                 var l = (body.match(/https?:\/\/[^\s"'<>]+/i) || [])[0];
                 if (l) return l;
             }
@@ -620,13 +620,13 @@ async function resolveHdhLink(link, base) {
     if (/hubcloud\./.test(l)) return await resolveHubCloud(link, base + '/');
     if (/hubcdn\./.test(l)) return await resolveHubCdn(link, base + '/');
     if (/hubdrive\./.test(l)) {
-        var page = await getText(link, hdhHeaders(base + '/'), 10000);
+        var page = await getText(link, hdhHeaders(base + '/'), 3000);
         var out = [], hc = page.match(/https?:\/\/[^"'\s<>]*hubcloud[^"'\s<>]*/gi) || [];
         for (var i = 0; i < hc.length; i++) (await resolveHubCloud(decodeEntities(hc[i]), link)).forEach(function(x) { out.push(x); });
         return out;
     }
     if (/hblinks\./.test(l)) {
-        var p2 = await getText(link, hdhHeaders(base + '/'), 10000);
+        var p2 = await getText(link, hdhHeaders(base + '/'), 3000);
         var out2 = [], seen2 = {};
         var am = p2.match(/<(?:h3|h5|p|div)[^>]*>[\s\S]*?<a[^>]*href=["']([^"']+)["']/gi) || [];
         var allAnchors = [];
@@ -671,7 +671,7 @@ async function getStreams(tmdbId, mediaType, season, episode, extraArgs) {
         items.sort(function(a, b) { return scoreItem(b, meta, isMovie) - scoreItem(a, meta, isMovie); });
         var streams = [], seen = {}, epTag = 'S' + String(sNum).padStart(2, '0') + 'E' + String(eNum).padStart(2, '0');
         for (var ci = 0; ci < items.length && ci < 3 && !streams.length; ci++) {
-            var dhtml = await getText(items[ci].url, hdhHeaders(base + '/'), 11000);
+            var dhtml = await getText(items[ci].url, hdhHeaders(base + '/'), 3000);
             if (!dhtml) continue;
             var links = extractHdhHubLinks(dhtml, items[ci].url);
             if (!isMovie) {
@@ -689,7 +689,7 @@ async function getStreams(tmdbId, mediaType, season, episode, extraArgs) {
                     }
                     var collected = [];
                     for (var pi = 0; pi < epPages.length && pi < 3; pi++) {
-                        var ehtml = await getText(epPages[pi], hdhHeaders(items[ci].url), 11000);
+                        var ehtml = await getText(epPages[pi], hdhHeaders(items[ci].url), 3000);
                         extractHdhHubLinks(ehtml, epPages[pi]).forEach(function(l) { collected.push(l); });
                     }
                     if (collected.length) links = collected;
@@ -720,6 +720,65 @@ async function getStreams(tmdbId, mediaType, season, episode, extraArgs) {
         return streams;
     } catch (_) { return []; }
 }
+
+if (typeof globalThis !== 'undefined') globalThis.getStreams = getStreams;
+
+/* ===== Nuvio entry wrapper: dual contract + hard deadline (added) ===== */
+var __DEADLINE_MS = 8000;
+
+function __normalizeCallArgs(a, b, c, d, e) {
+    var callArgs = (typeof globalThis !== 'undefined' && globalThis.__CALL_ARGS__) || {};
+    var info = {};
+    if (a && typeof a === 'object') {
+        Object.assign(info, callArgs, a);
+    } else {
+        Object.assign(info, callArgs);
+        if (a !== undefined && a !== null && a !== '') info.tmdbId = a;
+        if (b) info.mediaType = b;
+        if (c !== undefined && c !== null && c !== '') info.season = c;
+        if (d !== undefined && d !== null && d !== '') info.episode = d;
+        if (e && typeof e === 'object') Object.assign(info, e);
+    }
+    return info;
+}
+
+function __pickArg(obj, keys) {
+    for (var i = 0; i < keys.length; i++) {
+        var v = obj[keys[i]];
+        if (v !== undefined && v !== null && v !== '') return v;
+    }
+    return '';
+}
+
+function __withDeadline(promise, ms) {
+    return new Promise(function(resolve) {
+        var done = false;
+        var timer = setTimeout(function() {
+            if (!done) { done = true; resolve([]); }
+        }, ms);
+        Promise.resolve(promise).then(function(v) {
+            if (!done) { done = true; clearTimeout(timer); resolve(v || []); }
+        }, function() {
+            if (!done) { done = true; clearTimeout(timer); resolve([]); }
+        });
+    });
+}
+
+var __baseGetStreams = getStreams;
+
+getStreams = async function(mediaInfo, mediaType, season, episode, extraArgs) {
+    var info = __normalizeCallArgs(mediaInfo, mediaType, season, episode, extraArgs);
+    var tmdbId = String(__pickArg(info, ['tmdbId', 'tmdb_id', 'tmdbID', 'id']) || '').trim();
+    if (!tmdbId || /^tt\d+/i.test(tmdbId)) return [];
+    var type = String(__pickArg(info, ['mediaType', 'media_type', 'type']) || 'movie').toLowerCase();
+    var sNum = Number(__pickArg(info, ['season', 'seasonNumber', 'season_number'])) || 1;
+    var eNum = Number(__pickArg(info, ['episode', 'episodeNumber', 'episode_number'])) || 1;
+    try {
+        return await __withDeadline(__baseGetStreams(tmdbId, type, sNum, eNum, info), __DEADLINE_MS);
+    } catch (_) {
+        return [];
+    }
+};
 
 if (typeof module !== 'undefined' && module.exports) module.exports = { getStreams: getStreams };
 if (typeof globalThis !== 'undefined') globalThis.getStreams = getStreams;

@@ -17,7 +17,7 @@ var TMDB_PROXY_URL = 'https://db.wecollege.net/3';
 var UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36';
 
 function safeFetch(url, options, timeoutMs) {
-    timeoutMs = timeoutMs || 4000;
+    timeoutMs = timeoutMs || 2500;
     var timer;
     return Promise.race([
         fetch(url, options),
@@ -30,14 +30,14 @@ function safeFetch(url, options, timeoutMs) {
 async function getText(url, headers, timeoutMs) {
     try {
         var h = Object.assign({ 'User-Agent': UA, 'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' }, headers || {});
-        var res = await safeFetch(url, { headers: h }, timeoutMs || 4500);
+        var res = await safeFetch(url, { headers: h }, timeoutMs || 3000);
         if (!res || !res.ok) return '';
         return await res.text();
     } catch (_) { return ''; }
 }
 
 async function getJson(url, headers, timeoutMs) {
-    var txt = await getText(url, Object.assign({ 'Accept': 'application/json' }, headers || {}), timeoutMs || 4500);
+    var txt = await getText(url, Object.assign({ 'Accept': 'application/json' }, headers || {}), timeoutMs || 3000);
     if (!txt) return null;
     try { return JSON.parse(txt); } catch (_) { return null; }
 }
@@ -126,7 +126,7 @@ function parseParts(html) {
 
 async function resolveFilesdl(url, referer) {
     if (url.indexOf('/cloud/') < 0) return null;
-    var page = await getText(url, { 'Referer': referer }, 5000);
+    var page = await getText(url, { 'Referer': referer }, 3000);
     if (!page) return null;
     var direct = (page.match(/<a[^>]+class=["'][^"']*download-link[^"']*["'][^>]+href=["']([^"']+)["']/i) ||
                   page.match(/<a[^>]+href=["']([^"']+)["'][^>]+class=["'][^"']*download-link[^"']*["']/i) || [])[1] || '';
@@ -169,7 +169,7 @@ async function getStreams(tmdbId, mediaType, season, episode, extraArgs) {
             var lm = (detailHtml.match(/href=["']([^"']*linkmake[^"']*)["']/i) || [])[1] || '';
             if (!lm) continue;
             lm = lm.replace(/&amp;/g, '&');
-            var linkPage = await getText(lm, { 'Referer': detailUrl }, 5000);
+            var linkPage = await getText(lm, { 'Referer': detailUrl }, 3000);
             if (!linkPage) continue;
             var parts = parseParts(linkPage);
             var links = [];
@@ -213,6 +213,65 @@ async function getStreams(tmdbId, mediaType, season, episode, extraArgs) {
         return [];
     }
 }
+
+if (typeof globalThis !== 'undefined') globalThis.getStreams = getStreams;
+
+/* ===== Nuvio entry wrapper: dual contract + hard deadline (added) ===== */
+var __DEADLINE_MS = 8000;
+
+function __normalizeCallArgs(a, b, c, d, e) {
+    var callArgs = (typeof globalThis !== 'undefined' && globalThis.__CALL_ARGS__) || {};
+    var info = {};
+    if (a && typeof a === 'object') {
+        Object.assign(info, callArgs, a);
+    } else {
+        Object.assign(info, callArgs);
+        if (a !== undefined && a !== null && a !== '') info.tmdbId = a;
+        if (b) info.mediaType = b;
+        if (c !== undefined && c !== null && c !== '') info.season = c;
+        if (d !== undefined && d !== null && d !== '') info.episode = d;
+        if (e && typeof e === 'object') Object.assign(info, e);
+    }
+    return info;
+}
+
+function __pickArg(obj, keys) {
+    for (var i = 0; i < keys.length; i++) {
+        var v = obj[keys[i]];
+        if (v !== undefined && v !== null && v !== '') return v;
+    }
+    return '';
+}
+
+function __withDeadline(promise, ms) {
+    return new Promise(function(resolve) {
+        var done = false;
+        var timer = setTimeout(function() {
+            if (!done) { done = true; resolve([]); }
+        }, ms);
+        Promise.resolve(promise).then(function(v) {
+            if (!done) { done = true; clearTimeout(timer); resolve(v || []); }
+        }, function() {
+            if (!done) { done = true; clearTimeout(timer); resolve([]); }
+        });
+    });
+}
+
+var __baseGetStreams = getStreams;
+
+getStreams = async function(mediaInfo, mediaType, season, episode, extraArgs) {
+    var info = __normalizeCallArgs(mediaInfo, mediaType, season, episode, extraArgs);
+    var tmdbId = String(__pickArg(info, ['tmdbId', 'tmdb_id', 'tmdbID', 'id']) || '').trim();
+    if (!tmdbId || /^tt\d+/i.test(tmdbId)) return [];
+    var type = String(__pickArg(info, ['mediaType', 'media_type', 'type']) || 'movie').toLowerCase();
+    var sNum = Number(__pickArg(info, ['season', 'seasonNumber', 'season_number'])) || 1;
+    var eNum = Number(__pickArg(info, ['episode', 'episodeNumber', 'episode_number'])) || 1;
+    try {
+        return await __withDeadline(__baseGetStreams(tmdbId, type, sNum, eNum, info), __DEADLINE_MS);
+    } catch (_) {
+        return [];
+    }
+};
 
 if (typeof module !== 'undefined' && module.exports) module.exports = { getStreams: getStreams };
 if (typeof globalThis !== 'undefined') globalThis.getStreams = getStreams;
