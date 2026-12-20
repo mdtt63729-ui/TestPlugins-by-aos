@@ -188,6 +188,307 @@
       "contentLanguage": [
         "hi"
       ]
+    },
+    {
+      "id": "9kmovies",
+      "name": "9kMovies",
+      "description": "Bollywood/Hollywood movies and web series from 9kmovies (uptobhai gate -> Dood/StreamTape/direct links).",
+      "version": "1.0.0",
+      "author": "CloudStream Port",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/9kmovies.js",
+      "enabled": true,
+      "hasSettings": false,
+      "formats": [
+        "mp4",
+        "m3u8"
+      ],
+      "logo": "https://9kmovies.llc/favicon.ico",
+      "contentLanguage": [
+        "hi"
+      ]
+    },
+    {
+      "id": "animedekho",
+      "name": "AnimeDekho",
+      "description": "Anime and movies in Hindi dubbed from animedekho.tv (seasons/episodes -> NeoCDN/Abyass/GDMirrorbot/AWSStream/StreamRuby).",
+      "version": "1.0.0",
+      "author": "CloudStream Port",
+      "supportedTypes": [
+        "movie",
+        "tv",
+        "anime"
+      ],
+      "filename": "providers/animedekho.js",
+      "enabled": true,
+      "hasSettings": false,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "logo": "https://animedekho.tv/favicon.ico",
+      "contentLanguage": [
+        "hi",
+        "en",
+        "ja"
+      ]
+    },
+    {
+      "id": "bollyflix",
+      "name": "Bollyflix",
+      "description": "Bollywood/Hollywood/Anime movies and web series from Bollyflix (dynamic domain -> GDFlix/fastdlserver/direct).",
+      "version": "1.0.0",
+      "author": "CloudStream Port",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/bollyflix.js",
+      "enabled": true,
+      "hasSettings": false,
+      "formats": [
+        "mp4",
+        "m3u8"
+      ],
+      "logo": "https://bollyflix.frl/favicon.ico",
+      "contentLanguage": [
+        "hi"
+      ]
+    },
+    {
+      "id": "cinemaluxe",
+      "name": "Cinemaluxe",
+      "description": "Movies and TV series from cinemalux.baby with public embed extractor resolution.",
+      "version": "1.0.0",
+      "author": "CloudStream Port",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/cinemaluxe.js",
+      "enabled": true,
+      "hasSettings": false,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "logo": "https://cinemalux.baby/favicon.ico",
+      "contentLanguage": [
+        "hi",
+        "en"
+      ]
+    },
+    {
+      "id": "cncversemobile",
+      "name": "CNC Verse Mobile",
+      "description": "NetMirror/NewTV mobile API client (Netflix, Prime Video, Hotstar) with rotating domain resolver, t_hash_t cookie and adaptive HLS + captions.",
+      "version": "1.0.0",
+      "author": "CloudStream Port",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/cncversemobile.js",
+      "enabled": true,
+      "hasSettings": false,
+      "formats": [
+        "m3u8"
+      ],
+      "logo": "https://net89.cc/favicon.ico",
+      "contentLanguage": [
+        "en",
+        "hi",
+        "multi"
+      ]
+    },
+    {
+      "id": "desiserials",
+      "name": "DesiSerials",
+      "description": "Indian TV serials and episodes from desi-serials.to (episode pages -> Desi family/SpeedWatch/VkPrime/flow.tvlogy HLS/MP4).",
+      "version": "1.0.0",
+      "author": "CloudStream Port",
+      "supportedTypes": [
+        "tv",
+        "movie"
+      ],
+      "filename": "providers/desiserials.js",
+      "enabled": true,
+      "hasSettings": false,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "logo": "https://www.desi-serials.to/favicon.ico",
+      "contentLanguage": [
+        "hi"
+      ]
+    },
+    {
+      "id": "einthusan",
+      "name": "Einthusan",
+      "description": "South Asian movies from einthusan.tv (Tamil/Hindi/Telugu/Malayalam/Kannada/Bengali/Marathi/Punjabi) with direct MP4/HLS links via cdn1.einthusan.io.",
+      "version": "1.0.0",
+      "author": "CloudStream Port",
+      "supportedTypes": [
+        "movie"
+      ],
+      "filename": "providers/einthusan.js",
+      "enabled": true,
+      "hasSettings": false,
+      "formats": [
+        "mp4",
+        "m3u8"
+      ],
+      "logo": "https://einthusan.tv/favicon.ico",
+      "contentLanguage": [
+        "ta",
+        "hi",
+        "te",
+        "ml",
+        "kn",
+        "bn",
+        "mr",
+        "pa"
+      ]
+    },
+    {
+      "id": "emwbd",
+      "name": "EmwBD",
+      "description": "Bangla/Hindi movies and series from emwbd1.fun (episode Stream button -> Dood/VidHide/embed resolvers).",
+      "version": "1.0.0",
+      "author": "CloudStream Port",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/emwbd.js",
+      "enabled": true,
+      "hasSettings": false,
+      "formats": [
+        "mp4",
+        "m3u8"
+      ],
+      "logo": "https://www.emwbd1.fun/favicon.ico",
+      "contentLanguage": [
+        "bn",
+        "hi"
+      ]
+    },
+    {
+      "id": "fivemovierulz",
+      "name": "5Movierulz",
+      "description": "Movies and series from 5movierulz with watch-online links resolved through VidHide/StreamWish/Mivalyo extractors.",
+      "version": "1.0.0",
+      "author": "CloudStream Port",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/fivemovierulz.js",
+      "enabled": true,
+      "hasSettings": false,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "logo": "https://5movierulz.gripe/favicon.ico",
+      "contentLanguage": [
+        "hi"
+      ]
+    },
+    {
+      "id": "hdo",
+      "name": "HDO",
+      "description": "Multi-provider HDO stream resolver (HDO API by IMDb/TMDB/title) with HLS tracks and OpenSubtitles/WyZIE subtitles.",
+      "version": "1.0.0",
+      "author": "CloudStream Port",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/hdo.js",
+      "enabled": true,
+      "hasSettings": false,
+      "formats": [
+        "m3u8"
+      ],
+      "logo": "https://hdo-cncverse.vercel.app/favicon.ico",
+      "contentLanguage": [
+        "hi",
+        "en",
+        "multi"
+      ]
+    },
+    {
+      "id": "hdhub4u",
+      "name": "HDHub4U",
+      "description": "Hindi movies and web series from HDHub4U (Typesense search -> HubCloud/HubCDN/HubDrive/HBLinks/HDStream4u -> FSL R2/PixelDrain/direct).",
+      "version": "1.0.0",
+      "author": "CloudStream Port",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/hdhub4u.js",
+      "enabled": true,
+      "hasSettings": false,
+      "formats": [
+        "mp4",
+        "m3u8"
+      ],
+      "logo": "https://new18.hdhub4u.cl/favicon.ico",
+      "contentLanguage": [
+        "hi"
+      ]
+    },
+    {
+      "id": "hdmovie2",
+      "name": "Hdmovie2",
+      "description": "Movies and TV series from hdmovie2 DooPlay site (player options -> doo_player_ajax -> HDm2/Abyass/embed resolvers).",
+      "version": "1.0.0",
+      "author": "CloudStream Port",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/hdmovie2.js",
+      "enabled": true,
+      "hasSettings": false,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "logo": "https://hdmovie2a.world/favicon.ico",
+      "contentLanguage": [
+        "hi"
+      ]
+    },
+    {
+      "id": "istreamflare",
+      "name": "IStreamFlare",
+      "description": "Movies, TV and live channels from IStreamFlare Android JSON API with AES-GCM envelope decode and Istreamcdn redirect resolver.",
+      "version": "1.0.0",
+      "author": "CloudStream Port",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/istreamflare.js",
+      "enabled": true,
+      "hasSettings": false,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "logo": "https://guten.hippitunes.pro/favicon.ico",
+      "contentLanguage": [
+        "hi",
+        "en",
+        "multi"
+      ]
     }
   ]
 }
