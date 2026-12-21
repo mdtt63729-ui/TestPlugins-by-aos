@@ -426,7 +426,7 @@ function detailUrlSafe(u) { return u; }
 
 /* ---------- shared entry helpers ---------- */
 
-var DEADLINE_MS = 12000;
+var DEADLINE_MS = 20000;
 
 function normalizeCallArgs(a, b, c, d, e) {
     var callArgs = (typeof globalThis !== 'undefined' && globalThis.__CALL_ARGS__) || {};

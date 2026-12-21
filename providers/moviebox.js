@@ -210,7 +210,7 @@ if (typeof module !== 'undefined' && module.exports) {
 }
 
 /* ===== Nuvio entry wrapper: dual contract + hard deadline (added) ===== */
-var __DEADLINE_MS = 12000;
+var __DEADLINE_MS = 20000;
 function __normalizeCallArgs(a, b, c, d, e) {
     var callArgs = (typeof globalThis !== 'undefined' && globalThis.__CALL_ARGS__) || {};
     var info = {};

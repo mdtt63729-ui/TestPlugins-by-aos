@@ -523,7 +523,7 @@ typeof module !== _0x2a35f6(149) && module[_0x2a35f6(178)] ? module["exports"] =
 })();
 
 /* ===== Nuvio entry wrapper: dual contract + hard deadline (added) ===== */
-var __DEADLINE_MS = 12000;
+var __DEADLINE_MS = 20000;
 function __normalizeCallArgs(a, b, c, d, e) {
     var callArgs = (typeof globalThis !== 'undefined' && globalThis.__CALL_ARGS__) || {};
     var info = {};
