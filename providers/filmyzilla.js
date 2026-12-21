@@ -16,7 +16,7 @@ var TMDB_PROXY_URL = 'https://db.wecollege.net/3';
 var UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36';
 
 function safeFetch(url, options, timeoutMs) {
-    timeoutMs = timeoutMs || 2500;
+    timeoutMs = timeoutMs || 7000;
     var timer;
     return Promise.race([
         fetch(url, options),
@@ -28,7 +28,7 @@ async function getText(url, referer, timeoutMs) {
     try {
         var headers = { 'User-Agent': UA, 'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' };
         if (referer) headers['Referer'] = referer;
-        var res = await safeFetch(url, { headers: headers }, timeoutMs || 3000);
+        var res = await safeFetch(url, { headers: headers }, timeoutMs || 8000);
         if (!res || !res.ok) return '';
         return await res.text();
     } catch (_) { return ''; }
@@ -56,7 +56,7 @@ async function resolveMetadata(tmdbId, mediaType, extraArgs) {
     var origTitle = extraArgs.originalTitle || '';
     if (!title && tmdbId) {
         var type = mediaType === 'movie' ? 'movie' : 'tv';
-        var data = await getJson(TMDB_PROXY_URL + '/' + type + '/' + tmdbId + '?language=en-US', 3000);
+        var data = await getJson(TMDB_PROXY_URL + '/' + type + '/' + tmdbId + '?language=en-US', 8000);
         if (data) {
             title = data.title || data.name || '';
             origTitle = data.original_title || data.original_name || '';

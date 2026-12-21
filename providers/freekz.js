@@ -143,7 +143,7 @@ function cleanTitle(t) {
 }
 
 async function fetchWithTimeout(url, options, timeoutMs) {
-    timeoutMs = timeoutMs || 3000;
+    timeoutMs = timeoutMs || 8000;
     var timer;
     var timeoutPromise = new Promise(function(_, reject) {
         timer = setTimeout(function() {
@@ -225,7 +225,7 @@ async function searchNativeSubjects(query) {
                 perPage: 15,
                 subjectType: 0
             })
-        }, 3000);
+        }, 8000);
 
         if (res.ok) {
             var data = await res.json();
@@ -435,8 +435,8 @@ async function fetchNativeStreams(candidate, isTv, season, episode, mediaTitle, 
     var dlUrl = NATIVE_API_BASE + '/subject/download?subjectId=' + subjectId + '&se=' + se + '&ep=' + ep + (detailPath ? '&detailPath=' + encodeURIComponent(detailPath) : '');
 
     var nativeCalls = await Promise.allSettled([
-        fetchWithTimeout(playUrl, { headers: headers }, 3000),
-        fetchWithTimeout(dlUrl, { headers: headers }, 3000)
+        fetchWithTimeout(playUrl, { headers: headers }, 8000),
+        fetchWithTimeout(dlUrl, { headers: headers }, 8000)
     ]);
 
     var matchRawBase = isTv

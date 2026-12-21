@@ -991,7 +991,7 @@ async function resolveShowEpisode(showEntry, meta, reqSeason, reqEpisode, header
 
 async function resolveStreamFromPlayId(playId, selectedTitle, ott, meta, isMovie, season, episode, sessionState, headers, vdrkPromise) {
     var playerUrl = cachedApiBase + '/newtv/player.php?id=' + playId;
-    var pRes = await safeFetch(playerUrl, { headers: headers }, 3000);
+    var pRes = await safeFetch(playerUrl, { headers: headers }, 8000);
     if (!pRes.ok) return null;
     var pJson = await pRes.json();
 

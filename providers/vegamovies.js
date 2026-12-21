@@ -20,7 +20,7 @@ var UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, l
 var resolvedHosts = null;
 
 function safeFetch(url, options, timeoutMs) {
-    timeoutMs = timeoutMs || 2500;
+    timeoutMs = timeoutMs || 7000;
     var timer;
     return Promise.race([
         fetch(url, options),
@@ -38,7 +38,7 @@ async function getText(url, referer, timeoutMs, method, body) {
             opts.body = body;
             headers['Content-Type'] = 'application/x-www-form-urlencoded';
         }
-        var res = await safeFetch(url, opts, timeoutMs || 3000);
+        var res = await safeFetch(url, opts, timeoutMs || 8000);
         if (!res || !res.ok) return '';
         return await res.text();
     } catch (_) { return ''; }

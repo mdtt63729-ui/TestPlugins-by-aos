@@ -425,7 +425,7 @@ async function resolveMetadata(tmdbId, mediaType, extraArgs) {
             var tmdbType = mediaType === 'movie' ? 'movie' : 'tv';
             var metaRes = await fetchWithTimeout(TMDB_PROXY_URL + '/' + tmdbType + '/' + encodeURIComponent(tmdbId) + '?append_to_response=external_ids', {
                 headers: { 'User-Agent': USER_AGENT, 'Referer': BASE_URL + '/' }
-            }, 3000);
+            }, 8000);
             if (metaRes && metaRes.ok) {
                 var m = await metaRes.json();
                 title = title || m.title || m.name || '';
@@ -688,7 +688,7 @@ async function queryWecollegeServers(tmdbId, mediaType, season, episode, meta) {
                 if (res && res.status === 401) {
                     var sr2 = await fetchWithTimeout(STREAM_API_URL + '/seed?mediaId=' + encodeURIComponent(tmdbId), {
                         headers: RACZ_API_HEADERS
-                    }, 3000).catch(function() { return null; });
+                    }, 8000).catch(function() { return null; });
                     if (sr2 && sr2.ok) {
                         var sj2 = await sr2.json();
                         if (sj2 && sj2.seed) {

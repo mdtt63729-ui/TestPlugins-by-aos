@@ -30,7 +30,7 @@ var activeVerifyBase = VERIFY_BASES[0];
 /* ---------- helpers ---------- */
 
 function safeFetch(url, options, timeoutMs) {
-    timeoutMs = timeoutMs || 2500;
+    timeoutMs = timeoutMs || 7000;
     var timer;
     var timeoutPromise = new Promise(function(_, reject) {
         timer = setTimeout(function() {
@@ -203,7 +203,7 @@ async function queryVdrkSubtitles(tmdbId, isMovie, sNum, eNum) {
         var subUrl = isMovie
             ? (SUB_VDRK_URL + '/movie/' + encodeURIComponent(tmdbId))
             : (SUB_VDRK_URL + '/tv/' + encodeURIComponent(tmdbId) + '/' + sNum + '/' + eNum);
-        var res = await safeFetch(subUrl, { headers: { 'User-Agent': DEFAULT_HEADERS['User-Agent'] } }, 3000);
+        var res = await safeFetch(subUrl, { headers: { 'User-Agent': DEFAULT_HEADERS['User-Agent'] } }, 8000);
         if (!res.ok) return [];
         var list = await res.json();
         if (!Array.isArray(list)) return [];
@@ -924,7 +924,7 @@ async function resolveShowEpisode(showEntry, meta, reqSeason, reqEpisode, header
 
 async function resolveStreamFromPlayId(playId, selectedTitle, ott, meta, isMovie, season, episode, sessionState, headers, vdrkPromise) {
     var playerUrl = cachedApiBase + '/newtv/player.php?id=' + playId;
-    var pRes = await safeFetch(playerUrl, { headers: headers }, 3000);
+    var pRes = await safeFetch(playerUrl, { headers: headers }, 8000);
     if (!pRes.ok) return null;
     var pJson = await pRes.json();
 

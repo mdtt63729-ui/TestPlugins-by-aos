@@ -13,7 +13,7 @@ var TMDB_PROXY_URL = 'https://db.wecollege.net/3';
 function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
 
 function safeFetch(url, options, timeoutMs) {
-    timeoutMs = timeoutMs || 2500;
+    timeoutMs = timeoutMs || 7000;
     var timer;
     return Promise.race([
         fetch(url, options || {}),
@@ -25,13 +25,13 @@ async function request(url, opts, timeoutMs) {
     opts = opts || {};
     var headers = Object.assign({ 'User-Agent': UA }, opts.headers || {});
     try {
-        return await safeFetch(url, Object.assign({}, opts, { headers: headers }), timeoutMs || 3000);
+        return await safeFetch(url, Object.assign({}, opts, { headers: headers }), timeoutMs || 8000);
     } catch (_) { return null; }
 }
 
 async function getText(url, headers, timeoutMs) {
     try {
-        var res = await safeFetch(url, { headers: Object.assign({ 'User-Agent': UA }, headers || {}) }, Math.min(Number(timeoutMs) || 3000, 3000));
+        var res = await safeFetch(url, { headers: Object.assign({ 'User-Agent': UA }, headers || {}) }, Math.min(Number(timeoutMs) || 3000, 8000));
         if (!res) return '';
         var txt = await res.text();
         return txt || '';
@@ -81,7 +81,7 @@ async function resolveMetadata(tmdbId, mediaType, extraArgs) {
     if ((!title || !year || !origLang) && tmdbId) {
         try {
             var type = mediaType === 'movie' ? 'movie' : 'tv';
-            var data = await getJson(TMDB_PROXY_URL + '/' + type + '/' + tmdbId + '?language=en-US&append_to_response=external_ids', { 'User-Agent': UA }, 3000);
+            var data = await getJson(TMDB_PROXY_URL + '/' + type + '/' + tmdbId + '?language=en-US&append_to_response=external_ids', { 'User-Agent': UA }, 8000);
             if (data) {
                 title = title || data.title || data.name || '';
                 origTitle = origTitle || data.original_title || data.original_name || '';
@@ -201,7 +201,7 @@ function makeStream(url, referer, name, quality, extraHeaders) {
 }
 
 async function genericExtract(url, referer, name) {
-    var res = await safeFetch(url, { headers: { 'User-Agent': UA, 'Referer': referer || url }, redirect: 'follow' }, 3000).catch(function() { return null; });
+    var res = await safeFetch(url, { headers: { 'User-Agent': UA, 'Referer': referer || url }, redirect: 'follow' }, 8000).catch(function() { return null; });
     if (!res) return [];
     var finalUrl = res.url || url;
     var html = '';
@@ -235,7 +235,7 @@ function hubB64(s) { return b64Decode(s); }
 async function followRedirects(url, referer) {
     var cur = url;
     for (var hop = 0; hop < 6; hop++) {
-        var res = await safeFetch(cur, { redirect: 'manual', headers: { 'User-Agent': UA, 'Referer': referer || '', 'Range': 'bytes=0-1023' } }, 3000).catch(function() { return null; });
+        var res = await safeFetch(cur, { redirect: 'manual', headers: { 'User-Agent': UA, 'Referer': referer || '', 'Range': 'bytes=0-1023' } }, 8000).catch(function() { return null; });
         if (!res) return '';
         var loc = res.headers && (res.headers.get('location') || res.headers.get('Location'));
         if (loc) {
@@ -339,12 +339,12 @@ async function resolveHubCdn(url, referer) {
 
 async function extractDood(url, referer, name) {
     var out = [], seen = {};
-    var page = await getText(url, { 'User-Agent': UA, 'Referer': referer || url }, 3000);
+    var page = await getText(url, { 'User-Agent': UA, 'Referer': referer || url }, 8000);
     if (!page) return out;
     var base = baseOf(url);
     var path = (page.match(/\/pass_md5\/[^"'\s<>]+/i) || [])[0];
     if (path) {
-        var token = await getText(base + path, { 'User-Agent': UA, 'Referer': url }, 3000);
+        var token = await getText(base + path, { 'User-Agent': UA, 'Referer': url }, 8000);
         token = String(token || '').trim();
         if (token) {
             var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
@@ -370,7 +370,7 @@ async function extractDood(url, referer, name) {
 
 async function extractStreamTape(url, referer, name) {
     var out = [], seen = {};
-    var page = await getText(url, { 'User-Agent': UA, 'Referer': referer || url }, 3000);
+    var page = await getText(url, { 'User-Agent': UA, 'Referer': referer || url }, 8000);
     if (!page) return out;
     var patterns = [
         /getElementById\(['"]robotlink['"]\)\.innerHTML\s*=\s*['"]([^'"]+)['"]\s*\+\s*['"]([^'"]+)['"]/i,
@@ -404,7 +404,7 @@ async function extractVidHide(url, referer, name) {
 async function extractAbyass(url, referer, name) {
     var out = [], seen = {};
     var headers = { 'User-Agent': UA, 'Origin': 'https://playhydrax.com', 'Referer': 'https://playhydrax.com/' };
-    var html = await getText(url, headers, 3000);
+    var html = await getText(url, headers, 8000);
     if (!html) return out;
     var scripts = (html.match(/<script[^>]*>[\s\S]*?<\/script>/gi) || []).join('\n');
     var m = scripts.match(/const\s+datas\s*=\s*"([^"]*)"/) || scripts.match(/datas\s*=\s*"([^"]*)"/);
@@ -431,7 +431,7 @@ async function extractAbyass(url, referer, name) {
 
 async function extractGDFlix(url, referer, name) {
     var out = [], seen = {};
-    var page = await getText(url, { 'User-Agent': UA, 'Referer': referer || url }, 3000);
+    var page = await getText(url, { 'User-Agent': UA, 'Referer': referer || url }, 8000);
     if (!page) return out;
     var base = baseOf(url) || 'https://gdflix.dev';
     var fileName = (page.match(/Name\s*:\s*([^<\n]+)/i) || [])[1] || '';
@@ -524,7 +524,7 @@ async function resolveEmbed(url, referer, name) {
             pushAll(await extractVidHide(url, ref, name || 'Stream'));
         }
         if (!out.length && /rubystm|streamruby/i.test(host)) {
-            var ruby = await getText(url.replace(/\/e\/?$/, '').replace(/\/$/, ''), { 'User-Agent': UA, 'X-Requested-With': 'XMLHttpRequest', 'Referer': ref }, 3000);
+            var ruby = await getText(url.replace(/\/e\/?$/, '').replace(/\/$/, ''), { 'User-Agent': UA, 'X-Requested-With': 'XMLHttpRequest', 'Referer': ref }, 8000);
             if (ruby) {
                 var ru = ruby.match(/file\s*:\s*["']([^"']+)["']/i) || ruby.match(/file\s*:\s*\\"([^"\\]+)\\"/i);
                 if (ru) pushAll([{ url: decodeEntities(ru[1]).replace(/\\\//g, '/'), name: name || 'StreamRuby', quality: cleanQuality(ruby) || 'Auto' }]);
@@ -543,7 +543,7 @@ var hdmBase = '', hdmBaseAt = 0;
 
 async function syncHdmBase() {
     if (hdmBase && Date.now() - hdmBaseAt < 3600000) return hdmBase;
-    var j = await getJson(DOMAINS_URL, { 'User-Agent': HDM_CHROME }, 3000);
+    var j = await getJson(DOMAINS_URL, { 'User-Agent': HDM_CHROME }, 8000);
     var d = j && j.hdmovie2 ? String(j.hdmovie2).trim().replace(/\/+$/, '') : '';
     hdmBase = /^https?:\/\//i.test(d) ? d : HDM_FALLBACK;
     hdmBaseAt = Date.now();
@@ -551,7 +551,7 @@ async function syncHdmBase() {
 }
 
 async function searchHdm(query, base) {
-    var html = await getText(base + '/search/' + encodeURIComponent(query), { 'User-Agent': HDM_CHROME, 'Referer': base + '/' }, 3000);
+    var html = await getText(base + '/search/' + encodeURIComponent(query), { 'User-Agent': HDM_CHROME, 'Referer': base + '/' }, 8000);
     var out = [], seen = {}, re = /<article[^>]*>([\s\S]*?)<\/article>/gi, m;
     while ((m = re.exec(html))) {
         var b = m[1];
@@ -646,11 +646,11 @@ async function hdmExtractPlayer(iframeUrl, referer, base) {
     if (/\/hdm2-player\//i.test(iframeUrl) || /hdm2\.(biz|ink)/i.test(host)) {
         var target = iframeUrl;
         if (/\/hdm2-player\//i.test(iframeUrl)) {
-            var r0 = await safeFetch(iframeUrl, { redirect: 'manual', headers: { 'User-Agent': HDM_CHROME, 'Referer': referer || iframeUrl } }, 3000).catch(function() { return null; });
+            var r0 = await safeFetch(iframeUrl, { redirect: 'manual', headers: { 'User-Agent': HDM_CHROME, 'Referer': referer || iframeUrl } }, 8000).catch(function() { return null; });
             var loc = r0 && r0.headers && (r0.headers.get('location') || r0.headers.get('Location'));
             if (loc) target = absUrl(loc, iframeUrl);
         }
-        var page = await getText(target, { 'User-Agent': HDM_CHROME, 'Referer': referer || target }, 3000);
+        var page = await getText(target, { 'User-Agent': HDM_CHROME, 'Referer': referer || target }, 8000);
         var dm = page.match(/data-stream-url=["'](.*?)["']/i);
         if (dm) {
             var stream = dm[1].replace(/&amp;/g, '&').trim();
@@ -699,7 +699,7 @@ async function getStreams(tmdbId, mediaType, season, episode, extraArgs) {
         var streams = [], seen = {}, epTag = 'S' + String(sNum).padStart(2, '0') + 'E' + String(eNum).padStart(2, '0');
         for (var ci = 0; ci < items.length && ci < 3 && !streams.length; ci++) {
             var pageUrl = items[ci].url;
-            var dhtml = await getText(pageUrl, { 'User-Agent': HDM_CHROME, 'Referer': base + '/' }, 3000);
+            var dhtml = await getText(pageUrl, { 'User-Agent': HDM_CHROME, 'Referer': base + '/' }, 8000);
             if (!dhtml) continue;
             var actualBase = baseOf(pageUrl) || base;
             var isTv = dhtml.length && (/<ul[^>]*id=["']section["'][\s\S]*?<li[^>]*>[\s\S]*?episodes/i.test(dhtml) || /episode\s*\d+/i.test(dhtml) && /dooplay_player_option|playeroptionsul/i.test(dhtml) || /seasons|episodes/i.test(dhtml) && !isMovie);
@@ -722,7 +722,7 @@ async function getStreams(tmdbId, mediaType, season, episode, extraArgs) {
                 }
                 if (matchedEp.length) {
                     targetUrl = matchedEp[0];
-                    targetHtml = await getText(targetUrl, { 'User-Agent': HDM_CHROME, 'Referer': pageUrl }, 3000);
+                    targetHtml = await getText(targetUrl, { 'User-Agent': HDM_CHROME, 'Referer': pageUrl }, 8000);
                 }
             }
             if (!targetHtml) continue;
@@ -743,7 +743,7 @@ async function getStreams(tmdbId, mediaType, season, episode, extraArgs) {
                 }
             }
             for (var di = 0; di < directPages.length && di < 4; di++) {
-                var dp = await getText(directPages[di], { 'User-Agent': HDM_CHROME, 'Referer': targetUrl }, 3000);
+                var dp = await getText(directPages[di], { 'User-Agent': HDM_CHROME, 'Referer': targetUrl }, 8000);
                 var gd = [], gre = /<p[^>]*>[\s\S]*?<a[^>]*href=["']([^"']+)["']/gi, gm;
                 while ((gm = gre.exec(dp))) { var gu = absUrl(gm[1], directPages[di]); if (/gdflix|gdlink|fastdlserver|hdm2|filemoon|vidhide/i.test(gu)) gd.push(gu); }
                 for (var gi = 0; gi < gd.length; gi++) candidates.push(gd[gi]);

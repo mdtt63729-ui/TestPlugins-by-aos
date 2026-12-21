@@ -17,7 +17,7 @@ var TMDB_PROXY_URL = 'https://db.wecollege.net/3';
 var UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 function safeFetch(url, options, timeoutMs) {
-    timeoutMs = timeoutMs || 2500;
+    timeoutMs = timeoutMs || 7000;
     var timer;
     return Promise.race([
         fetch(url, options),
@@ -29,7 +29,7 @@ async function getText(url, referer, timeoutMs) {
     try {
         var headers = { 'User-Agent': UA, 'Accept': 'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8' };
         if (referer) headers['Referer'] = referer;
-        var res = await safeFetch(url, { headers: headers }, timeoutMs || 3000);
+        var res = await safeFetch(url, { headers: headers }, timeoutMs || 8000);
         if (!res || !res.ok) return '';
         return await res.text();
     } catch (_) { return ''; }
@@ -37,7 +37,7 @@ async function getText(url, referer, timeoutMs) {
 
 async function getJson(url, timeoutMs) {
     try {
-        var res = await safeFetch(url, { headers: { 'User-Agent': UA, 'Accept': 'application/json', 'Referer': MAIN + '/' } }, timeoutMs || 3000);
+        var res = await safeFetch(url, { headers: { 'User-Agent': UA, 'Accept': 'application/json', 'Referer': MAIN + '/' } }, timeoutMs || 8000);
         if (!res || !res.ok) return null;
         return await res.json();
     } catch (_) { return null; }
@@ -55,7 +55,7 @@ async function resolveMetadata(tmdbId, mediaType, extraArgs) {
     var origTitle = extraArgs.originalTitle || '';
     if (!title && tmdbId) {
         var type = mediaType === 'movie' ? 'movie' : 'tv';
-        var data = await getJson(TMDB_PROXY_URL + '/' + type + '/' + tmdbId + '?language=en-US', 3000);
+        var data = await getJson(TMDB_PROXY_URL + '/' + type + '/' + tmdbId + '?language=en-US', 8000);
         if (data) {
             title = data.title || data.name || '';
             origTitle = data.original_title || data.original_name || '';
@@ -194,11 +194,11 @@ async function resolveHubCloud(url, referer) {
         return out;
     }
     if (l.indexOf('hubcloud.') < 0) return out;
-    var page = await getText(url, referer || MAIN + '/', 3000);
+    var page = await getText(url, referer || MAIN + '/', 8000);
     if (!page) return out;
     var gx = decodeEntities((page.match(/https:\/\/gamerxyt\.com\/hubcloud\.php\?[^"'\s<>]+/i) || [])[0] || '');
     if (gx) {
-        var g = await getText(gx, url, 3000);
+        var g = await getText(gx, url, 8000);
         var anchors = g.match(/<a[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi) || [];
         for (var i = 0; i < anchors.length; i++) {
             var hm = anchors[i].match(/href=["']([^"']+)["']/i);
@@ -247,7 +247,7 @@ async function getStreams(tmdbId, mediaType, season, episode, extraArgs) {
         var items = [];
         for (var qi = 0; qi < queries.length && !items.length; qi++) {
             if (!queries[qi]) continue;
-            var data = await getJson(MAIN + '/api/search?q=' + encodeURIComponent(queries[qi].trim()), 3000);
+            var data = await getJson(MAIN + '/api/search?q=' + encodeURIComponent(queries[qi].trim()), 8000);
             if (data && Array.isArray(data.items)) items = data.items.filter(function(x) { return x && x.slug; });
         }
         if (!items.length) return [];
@@ -257,7 +257,7 @@ async function getStreams(tmdbId, mediaType, season, episode, extraArgs) {
         for (var ci = 0; ci < candidates.length; ci++) {
             var slug = String(candidates[ci].slug).replace(/^\/+/, '');
             var detailUrl = MAIN + '/' + slug;
-            var html = await getText(detailUrl, MAIN + '/', 3000);
+            var html = await getText(detailUrl, MAIN + '/', 8000);
             if (!html) continue;
             var packs = extractPacks(html);
             if (!packs.length) continue;

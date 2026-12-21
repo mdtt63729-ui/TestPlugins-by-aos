@@ -17,7 +17,7 @@ var TMDB_PROXY_URL = 'https://db.wecollege.net/3';
 var UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36';
 
 function safeFetch(url, options, timeoutMs) {
-    timeoutMs = timeoutMs || 2500;
+    timeoutMs = timeoutMs || 7000;
     var timer;
     return Promise.race([
         fetch(url, options),
@@ -30,14 +30,14 @@ function safeFetch(url, options, timeoutMs) {
 async function getText(url, headers, timeoutMs) {
     try {
         var h = Object.assign({ 'User-Agent': UA, 'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' }, headers || {});
-        var res = await safeFetch(url, { headers: h }, timeoutMs || 3000);
+        var res = await safeFetch(url, { headers: h }, timeoutMs || 8000);
         if (!res || !res.ok) return '';
         return await res.text();
     } catch (_) { return ''; }
 }
 
 async function getJson(url, headers, timeoutMs) {
-    var txt = await getText(url, Object.assign({ 'Accept': 'application/json' }, headers || {}), timeoutMs || 3000);
+    var txt = await getText(url, Object.assign({ 'Accept': 'application/json' }, headers || {}), timeoutMs || 8000);
     if (!txt) return null;
     try { return JSON.parse(txt); } catch (_) { return null; }
 }
@@ -55,7 +55,7 @@ async function resolveMetadata(tmdbId, mediaType, extraArgs) {
     var origLang = extraArgs.originalLanguage || extraArgs.original_language || 'hi';
     if (!title && tmdbId) {
         var type = mediaType === 'movie' ? 'movie' : 'tv';
-        var data = await getJson(TMDB_PROXY_URL + '/' + type + '/' + tmdbId + '?language=en-US', {}, 3000);
+        var data = await getJson(TMDB_PROXY_URL + '/' + type + '/' + tmdbId + '?language=en-US', {}, 8000);
         if (data) {
             title = data.title || data.name || '';
             origTitle = data.original_title || data.original_name || '';
@@ -126,7 +126,7 @@ function parseParts(html) {
 
 async function resolveFilesdl(url, referer) {
     if (url.indexOf('/cloud/') < 0) return null;
-    var page = await getText(url, { 'Referer': referer }, 3000);
+    var page = await getText(url, { 'Referer': referer }, 8000);
     if (!page) return null;
     var direct = (page.match(/<a[^>]+class=["'][^"']*download-link[^"']*["'][^>]+href=["']([^"']+)["']/i) ||
                   page.match(/<a[^>]+href=["']([^"']+)["'][^>]+class=["'][^"']*download-link[^"']*["']/i) || [])[1] || '';
@@ -169,7 +169,7 @@ async function getStreams(tmdbId, mediaType, season, episode, extraArgs) {
             var lm = (detailHtml.match(/href=["']([^"']*linkmake[^"']*)["']/i) || [])[1] || '';
             if (!lm) continue;
             lm = lm.replace(/&amp;/g, '&');
-            var linkPage = await getText(lm, { 'Referer': detailUrl }, 3000);
+            var linkPage = await getText(lm, { 'Referer': detailUrl }, 8000);
             if (!linkPage) continue;
             var parts = parseParts(linkPage);
             var links = [];

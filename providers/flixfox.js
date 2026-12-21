@@ -29,7 +29,7 @@ var LINK_UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTM
 var keyCache = null;
 
 function safeFetch(url, options, timeoutMs) {
-    timeoutMs = timeoutMs || 2500;
+    timeoutMs = timeoutMs || 7000;
     var timer;
     return Promise.race([
         fetch(url, options),
@@ -115,7 +115,7 @@ async function fetchApi(path, extra, postBody, timeoutMs) {
                 opts.headers = Object.assign({}, opts.headers, { 'Content-Type': 'application/json; charset=utf-8' });
                 opts.body = postBody;
             }
-            var res = await safeFetch(url, opts, timeoutMs || 3000);
+            var res = await safeFetch(url, opts, timeoutMs || 8000);
             if (!res || res.status !== 200) continue;
             var text = await res.text();
             var jsonText = await decryptPayload(text, key);

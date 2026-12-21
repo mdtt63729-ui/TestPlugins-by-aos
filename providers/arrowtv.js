@@ -299,7 +299,7 @@ async function resolveMetadata(tmdbId, mediaType, extraArgs) {
             var tmdbType = mediaType === 'movie' ? 'movie' : 'tv';
             var metaRes = await fetchWithTimeout(TMDB_PROXY_URL + '/' + tmdbType + '/' + encodeURIComponent(tmdbId), {
                 headers: { 'User-Agent': USER_AGENT, 'Referer': BASE_URL + '/' }
-            }, 3000);
+            }, 8000);
             if (metaRes && metaRes.ok) {
                 var m = await metaRes.json();
                 title = title || m.title || m.name || '';
@@ -507,7 +507,7 @@ async function verifyAndInspectStream(st, meta) {
             }
 
             var segUrl = resolveRelUrl(segEntries[0], baseUrl);
-            var sr = await fetchWithTimeout(segUrl, { headers: Object.assign({}, hdrs, { 'Range': 'bytes=0-63' }) }, 3000).catch(function() { return null; });
+            var sr = await fetchWithTimeout(segUrl, { headers: Object.assign({}, hdrs, { 'Range': 'bytes=0-63' }) }, 8000).catch(function() { return null; });
             try { if (sr && sr.body && typeof sr.body.cancel === 'function') sr.body.cancel(); } catch (_) {}
             if (!sr || sr.status < 200 || sr.status >= 400) return false;
             var sCt = (sr.headers.get('content-type') || '').toLowerCase();
@@ -518,7 +518,7 @@ async function verifyAndInspectStream(st, meta) {
         var dr = await fetchWithTimeout(st.url, { headers: Object.assign({}, hdrs, { 'Range': 'bytes=0-127' }) }, 3400).catch(function() { return null; });
         if ((!dr || dr.status === 401 || dr.status === 403) && hdrs.Referer) {
             try { if (dr && dr.body && typeof dr.body.cancel === 'function') dr.body.cancel(); } catch (_) {}
-            dr = await fetchWithTimeout(st.url, { headers: Object.assign({}, uaOnly, { 'Range': 'bytes=0-127' }) }, 3000).catch(function() { return null; });
+            dr = await fetchWithTimeout(st.url, { headers: Object.assign({}, uaOnly, { 'Range': 'bytes=0-127' }) }, 8000).catch(function() { return null; });
             if (dr && dr.status >= 200 && dr.status < 400) {
                 st.headers = uaOnly;
             }

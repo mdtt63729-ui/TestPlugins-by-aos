@@ -12,7 +12,7 @@ var TMDB_PROXY_URL = 'https://db.wecollege.net/3';
 function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
 
 function safeFetch(url, options, timeoutMs) {
-    timeoutMs = timeoutMs || 2500;
+    timeoutMs = timeoutMs || 7000;
     var timer;
     return Promise.race([
         fetch(url, options || {}),
@@ -24,13 +24,13 @@ async function request(url, opts, timeoutMs) {
     opts = opts || {};
     var headers = Object.assign({ 'User-Agent': UA }, opts.headers || {});
     try {
-        return await safeFetch(url, Object.assign({}, opts, { headers: headers }), timeoutMs || 3000);
+        return await safeFetch(url, Object.assign({}, opts, { headers: headers }), timeoutMs || 8000);
     } catch (_) { return null; }
 }
 
 async function getText(url, headers, timeoutMs) {
     try {
-        var res = await safeFetch(url, { headers: Object.assign({ 'User-Agent': UA }, headers || {}) }, Math.min(Number(timeoutMs) || 3000, 3000));
+        var res = await safeFetch(url, { headers: Object.assign({ 'User-Agent': UA }, headers || {}) }, Math.min(Number(timeoutMs) || 3000, 8000));
         if (!res) return '';
         var txt = await res.text();
         return txt || '';
@@ -80,7 +80,7 @@ async function resolveMetadata(tmdbId, mediaType, extraArgs) {
     if ((!title || !year || !origLang) && tmdbId) {
         try {
             var type = mediaType === 'movie' ? 'movie' : 'tv';
-            var data = await getJson(TMDB_PROXY_URL + '/' + type + '/' + tmdbId + '?language=en-US&append_to_response=external_ids', { 'User-Agent': UA }, 3000);
+            var data = await getJson(TMDB_PROXY_URL + '/' + type + '/' + tmdbId + '?language=en-US&append_to_response=external_ids', { 'User-Agent': UA }, 8000);
             if (data) {
                 title = title || data.title || data.name || '';
                 origTitle = origTitle || data.original_title || data.original_name || '';
@@ -200,7 +200,7 @@ function makeStream(url, referer, name, quality, extraHeaders) {
 }
 
 async function genericExtract(url, referer, name) {
-    var res = await safeFetch(url, { headers: { 'User-Agent': UA, 'Referer': referer || url }, redirect: 'follow' }, 3000).catch(function() { return null; });
+    var res = await safeFetch(url, { headers: { 'User-Agent': UA, 'Referer': referer || url }, redirect: 'follow' }, 8000).catch(function() { return null; });
     if (!res) return [];
     var finalUrl = res.url || url;
     var html = '';
@@ -234,7 +234,7 @@ function hubB64(s) { return b64Decode(s); }
 async function followRedirects(url, referer) {
     var cur = url;
     for (var hop = 0; hop < 6; hop++) {
-        var res = await safeFetch(cur, { redirect: 'manual', headers: { 'User-Agent': UA, 'Referer': referer || '', 'Range': 'bytes=0-1023' } }, 3000).catch(function() { return null; });
+        var res = await safeFetch(cur, { redirect: 'manual', headers: { 'User-Agent': UA, 'Referer': referer || '', 'Range': 'bytes=0-1023' } }, 8000).catch(function() { return null; });
         if (!res) return '';
         var loc = res.headers && (res.headers.get('location') || res.headers.get('Location'));
         if (loc) {
@@ -338,12 +338,12 @@ async function resolveHubCdn(url, referer) {
 
 async function extractDood(url, referer, name) {
     var out = [], seen = {};
-    var page = await getText(url, { 'User-Agent': UA, 'Referer': referer || url }, 3000);
+    var page = await getText(url, { 'User-Agent': UA, 'Referer': referer || url }, 8000);
     if (!page) return out;
     var base = baseOf(url);
     var path = (page.match(/\/pass_md5\/[^"'\s<>]+/i) || [])[0];
     if (path) {
-        var token = await getText(base + path, { 'User-Agent': UA, 'Referer': url }, 3000);
+        var token = await getText(base + path, { 'User-Agent': UA, 'Referer': url }, 8000);
         token = String(token || '').trim();
         if (token) {
             var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
@@ -369,7 +369,7 @@ async function extractDood(url, referer, name) {
 
 async function extractStreamTape(url, referer, name) {
     var out = [], seen = {};
-    var page = await getText(url, { 'User-Agent': UA, 'Referer': referer || url }, 3000);
+    var page = await getText(url, { 'User-Agent': UA, 'Referer': referer || url }, 8000);
     if (!page) return out;
     var patterns = [
         /getElementById\(['"]robotlink['"]\)\.innerHTML\s*=\s*['"]([^'"]+)['"]\s*\+\s*['"]([^'"]+)['"]/i,
@@ -403,7 +403,7 @@ async function extractVidHide(url, referer, name) {
 async function extractAbyass(url, referer, name) {
     var out = [], seen = {};
     var headers = { 'User-Agent': UA, 'Origin': 'https://playhydrax.com', 'Referer': 'https://playhydrax.com/' };
-    var html = await getText(url, headers, 3000);
+    var html = await getText(url, headers, 8000);
     if (!html) return out;
     var scripts = (html.match(/<script[^>]*>[\s\S]*?<\/script>/gi) || []).join('\n');
     var m = scripts.match(/const\s+datas\s*=\s*"([^"]*)"/) || scripts.match(/datas\s*=\s*"([^"]*)"/);
@@ -430,7 +430,7 @@ async function extractAbyass(url, referer, name) {
 
 async function extractGDFlix(url, referer, name) {
     var out = [], seen = {};
-    var page = await getText(url, { 'User-Agent': UA, 'Referer': referer || url }, 3000);
+    var page = await getText(url, { 'User-Agent': UA, 'Referer': referer || url }, 8000);
     if (!page) return out;
     var base = baseOf(url) || 'https://gdflix.dev';
     var fileName = (page.match(/Name\s*:\s*([^<\n]+)/i) || [])[1] || '';
@@ -523,7 +523,7 @@ async function resolveEmbed(url, referer, name) {
             pushAll(await extractVidHide(url, ref, name || 'Stream'));
         }
         if (!out.length && /rubystm|streamruby/i.test(host)) {
-            var ruby = await getText(url.replace(/\/e\/?$/, '').replace(/\/$/, ''), { 'User-Agent': UA, 'X-Requested-With': 'XMLHttpRequest', 'Referer': ref }, 3000);
+            var ruby = await getText(url.replace(/\/e\/?$/, '').replace(/\/$/, ''), { 'User-Agent': UA, 'X-Requested-With': 'XMLHttpRequest', 'Referer': ref }, 8000);
             if (ruby) {
                 var ru = ruby.match(/file\s*:\s*["']([^"']+)["']/i) || ruby.match(/file\s*:\s*\\"([^"\\]+)\\"/i);
                 if (ru) pushAll([{ url: decodeEntities(ru[1]).replace(/\\\//g, '/'), name: name || 'StreamRuby', quality: cleanQuality(ruby) || 'Auto' }]);
@@ -539,16 +539,16 @@ var BACKUP = 'https://9kmovies.int.in';
 
 async function fetchNine(urlOrPath, referer) {
     var target = /^https?:/i.test(urlOrPath) ? urlOrPath : MAIN + (String(urlOrPath).charAt(0) === '/' ? '' : '/') + urlOrPath;
-    var html = await getText(target, { 'User-Agent': UA, 'Referer': referer || MAIN + '/' }, 3000);
+    var html = await getText(target, { 'User-Agent': UA, 'Referer': referer || MAIN + '/' }, 8000);
     if (html) return html;
     var fb = target.indexOf(MAIN) === 0 ? target.replace(MAIN, BACKUP) : BACKUP + (String(urlOrPath).charAt(0) === '/' ? '' : '/') + urlOrPath;
-    return await getText(fb, { 'User-Agent': UA, 'Referer': BACKUP + '/' }, 3000);
+    return await getText(fb, { 'User-Agent': UA, 'Referer': BACKUP + '/' }, 8000);
 }
 
 function parseNineCards(html) {
     var out = [], seen = {}, parts = html.split(/class=["'][^"']*\bthumb\b[^"']*["']/i).slice(1);
     parts.forEach(function(p) {
-        var chunk = p.slice(0, 3000);
+        var chunk = p.slice(0, 8000);
         var am = chunk.match(/<figcaption[^>]*>[\s\S]*?<a[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/i) || chunk.match(/<a[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/i);
         var href = am ? am[1] : '';
         if (!href) return;
@@ -585,7 +585,7 @@ function parseAnchors(html, base) {
 async function resolveNineGate(url) {
     var page = '';
     if (/uptobhai\.blog/i.test(url)) {
-        var home = await getText(MAIN + '/', { 'User-Agent': UA, 'Referer': MAIN + '/' }, 3000);
+        var home = await getText(MAIN + '/', { 'User-Agent': UA, 'Referer': MAIN + '/' }, 8000);
         var form = (home.match(/<form[\s\S]*?<\/form>/i) || [''])[0];
         var params = [];
         var ire = /<input[^>]*name=["']([^"']+)["'][^>]*?(?:value=["']([^"']*)["'])?[^>]*>/gi, im;
