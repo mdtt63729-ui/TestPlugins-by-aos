@@ -626,7 +626,7 @@ async function _rawGetStreams(tmdbId, mediaType, season, episode, extraArgs) {
 
 /* ---------- shared entry helpers ---------- */
 
-var DEADLINE_MS = 8000;
+var DEADLINE_MS = 12000;
 
 function normalizeCallArgs(a, b, c, d, e) {
     var callArgs = (typeof globalThis !== 'undefined' && globalThis.__CALL_ARGS__) || {};

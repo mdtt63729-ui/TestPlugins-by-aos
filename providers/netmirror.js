@@ -1247,7 +1247,7 @@ function pick(obj, keys) {
     return '';
 }
 
-var DEADLINE_MS = 8000;
+var DEADLINE_MS = 12000;
 
 function withDeadline(promise, ms) {
     return new Promise(function(resolve) {

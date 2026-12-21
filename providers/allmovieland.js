@@ -263,7 +263,7 @@ async function getStreams(tmdbId, mediaType, season, episode, extraArgs) {
 }
 
 /* ===== Nuvio entry wrapper: dual contract + hard deadline (added) ===== */
-var __DEADLINE_MS = 8000;
+var __DEADLINE_MS = 12000;
 
 function __normalizeCallArgs(a, b, c, d, e) {
     var callArgs = (typeof globalThis !== 'undefined' && globalThis.__CALL_ARGS__) || {};
