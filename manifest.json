@@ -623,6 +623,27 @@
       ],
       "category": "main",
       "group": "international_anime"
+    },
+    {
+      "id": "zz-probe",
+      "name": "ZZ Probe (diagnostic)",
+      "category": "main",
+      "enabled": true,
+      "description": "Diagnostic provider: one HTTPS request, reports status and latency. Used to test whether the app JS fetch bridge works.",
+      "version": "1.0.0",
+      "author": "PrimeBox",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/zz-probe.js",
+      "hasSettings": false,
+      "formats": [
+        "m3u8"
+      ],
+      "contentLanguage": [
+        "en"
+      ]
     }
   ]
 }
