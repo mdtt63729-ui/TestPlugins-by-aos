@@ -1,7 +1,603 @@
 {
-  "name": "CloudStream Ported Providers",
+  "name": "PrimeBox Providers (Main)",
   "version": "1.0.0",
   "scrapers": [
+    {
+      "id": "vegamovies",
+      "name": "Vegamovies",
+      "filename": "providers/vegamovies.js",
+      "category": "main",
+      "enabled": true,
+      "description": "Vegamovies provider. Hard 12s deadline, dual entry contract.",
+      "version": "1.0.0",
+      "author": "Community",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "hasSettings": false,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "hi",
+        "en",
+        "multi"
+      ],
+      "group": "all_rounder"
+    },
+    {
+      "id": "4khdhub",
+      "name": "4Khdhub",
+      "filename": "providers/4khdhub.js",
+      "category": "main",
+      "enabled": true,
+      "description": "4Khdhub provider. Hard 12s deadline, dual entry contract.",
+      "version": "1.0.0",
+      "author": "Community",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "hasSettings": false,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "hi",
+        "en",
+        "multi"
+      ],
+      "group": "all_rounder"
+    },
+    {
+      "id": "hdhub4u",
+      "name": "Hdhub4U",
+      "filename": "providers/hdhub4u.js",
+      "category": "main",
+      "enabled": true,
+      "description": "Hdhub4U provider. Hard 12s deadline, dual entry contract.",
+      "version": "1.0.0",
+      "author": "Community",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "hasSettings": false,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "hi",
+        "en",
+        "multi"
+      ],
+      "group": "all_rounder"
+    },
+    {
+      "id": "netmirror",
+      "name": "Netmirror",
+      "filename": "providers/netmirror.js",
+      "category": "main",
+      "enabled": true,
+      "description": "Netmirror provider. Hard 12s deadline, dual entry contract.",
+      "version": "1.0.0",
+      "author": "Community",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "hasSettings": false,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "hi",
+        "en",
+        "multi"
+      ],
+      "group": "all_rounder"
+    },
+    {
+      "id": "flixfox",
+      "name": "Flixfox",
+      "filename": "providers/flixfox.js",
+      "category": "main",
+      "enabled": true,
+      "description": "Flixfox provider. Hard 12s deadline, dual entry contract.",
+      "version": "1.0.0",
+      "author": "Community",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "hasSettings": false,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "hi",
+        "en",
+        "multi"
+      ],
+      "group": "all_rounder"
+    },
+    {
+      "id": "uhdmovies",
+      "name": "Uhdmovies",
+      "filename": "providers/uhdmovies.js",
+      "category": "main",
+      "enabled": true,
+      "description": "Uhdmovies provider. Hard 12s deadline, dual entry contract.",
+      "version": "1.0.0",
+      "author": "Community",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "hasSettings": false,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "hi",
+        "en",
+        "multi"
+      ],
+      "group": "all_rounder"
+    },
+    {
+      "id": "fmovies",
+      "name": "Fmovies",
+      "filename": "providers/fmovies.js",
+      "category": "main",
+      "enabled": true,
+      "description": "Fmovies provider. Hard 12s deadline, dual entry contract.",
+      "version": "1.0.0",
+      "author": "Community",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "hasSettings": false,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "hi",
+        "en",
+        "multi"
+      ]
+    },
+    {
+      "id": "movies4u",
+      "name": "Movies4U",
+      "filename": "providers/movies4u.js",
+      "category": "main",
+      "enabled": true,
+      "description": "Movies4U provider. Hard 12s deadline, dual entry contract.",
+      "version": "1.0.0",
+      "author": "Community",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "hasSettings": false,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "hi",
+        "en",
+        "multi"
+      ],
+      "group": "all_rounder"
+    },
+    {
+      "id": "7movies",
+      "name": "7Movies",
+      "filename": "providers/7movies.js",
+      "category": "main",
+      "enabled": true,
+      "description": "7Movies provider. Hard 12s deadline, dual entry contract.",
+      "version": "1.0.0",
+      "author": "Community",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "hasSettings": false,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "hi",
+        "en",
+        "multi"
+      ],
+      "group": "all_rounder"
+    },
+    {
+      "id": "cncversemobile",
+      "name": "Cncversemobile",
+      "filename": "providers/cncversemobile.js",
+      "category": "main",
+      "enabled": true,
+      "description": "Cncversemobile provider. Hard 12s deadline, dual entry contract.",
+      "version": "1.0.0",
+      "author": "Community",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "hasSettings": false,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "hi",
+        "en",
+        "multi"
+      ]
+    },
+    {
+      "id": "hdo",
+      "name": "Hdo",
+      "filename": "providers/hdo.js",
+      "category": "main",
+      "enabled": true,
+      "description": "Hdo provider. Hard 12s deadline, dual entry contract.",
+      "version": "1.0.0",
+      "author": "Community",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "hasSettings": false,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "hi",
+        "en",
+        "multi"
+      ],
+      "group": "all_rounder"
+    },
+    {
+      "id": "allmovieland",
+      "name": "Allmovieland",
+      "filename": "providers/allmovieland.js",
+      "category": "main",
+      "enabled": true,
+      "description": "Allmovieland provider. Hard 12s deadline, dual entry contract.",
+      "version": "1.0.0",
+      "author": "Community",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "hasSettings": false,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "hi",
+        "en",
+        "multi"
+      ],
+      "group": "all_rounder"
+    },
+    {
+      "id": "filmyzilla",
+      "name": "Filmyzilla",
+      "filename": "providers/filmyzilla.js",
+      "category": "main",
+      "enabled": true,
+      "description": "Filmyzilla provider. Hard 12s deadline, dual entry contract.",
+      "version": "1.0.0",
+      "author": "Community",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "hasSettings": false,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "hi",
+        "en",
+        "multi"
+      ],
+      "group": "hindi_movies"
+    },
+    {
+      "id": "filmyfly",
+      "name": "Filmyfly",
+      "filename": "providers/filmyfly.js",
+      "category": "main",
+      "enabled": true,
+      "description": "Filmyfly provider. Hard 12s deadline, dual entry contract.",
+      "version": "1.0.0",
+      "author": "Community",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "hasSettings": false,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "hi",
+        "en",
+        "multi"
+      ],
+      "group": "hindi_movies"
+    },
+    {
+      "id": "desiserials",
+      "name": "Desiserials",
+      "filename": "providers/desiserials.js",
+      "category": "main",
+      "enabled": true,
+      "description": "Desiserials provider. Hard 12s deadline, dual entry contract.",
+      "version": "1.0.0",
+      "author": "Community",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "hasSettings": false,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "hi",
+        "en",
+        "multi"
+      ],
+      "group": "tv_serials"
+    },
+    {
+      "id": "9kmovies",
+      "name": "9Kmovies",
+      "filename": "providers/9kmovies.js",
+      "category": "main",
+      "enabled": true,
+      "description": "9Kmovies provider. Hard 12s deadline, dual entry contract.",
+      "version": "1.0.0",
+      "author": "Community",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "hasSettings": false,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "hi",
+        "en",
+        "multi"
+      ],
+      "group": "hindi_movies"
+    },
+    {
+      "id": "istreamflare",
+      "name": "Istreamflare",
+      "filename": "providers/istreamflare.js",
+      "category": "main",
+      "enabled": true,
+      "description": "Istreamflare provider. Hard 12s deadline, dual entry contract.",
+      "version": "1.0.0",
+      "author": "Community",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "hasSettings": false,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "hi",
+        "en",
+        "multi"
+      ]
+    },
+    {
+      "id": "cinemaluxe",
+      "name": "Cinemaluxe",
+      "filename": "providers/cinemaluxe.js",
+      "category": "main",
+      "enabled": true,
+      "description": "Cinemaluxe provider. Hard 12s deadline, dual entry contract.",
+      "version": "1.0.0",
+      "author": "Community",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "hasSettings": false,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "hi",
+        "en",
+        "multi"
+      ]
+    },
+    {
+      "id": "einthusan",
+      "name": "Einthusan",
+      "filename": "providers/einthusan.js",
+      "category": "main",
+      "enabled": true,
+      "description": "Einthusan provider. Hard 12s deadline, dual entry contract.",
+      "version": "1.0.0",
+      "author": "Community",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "hasSettings": false,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "hi",
+        "en",
+        "multi"
+      ],
+      "group": "regional"
+    },
+    {
+      "id": "emwbd",
+      "name": "Emwbd",
+      "filename": "providers/emwbd.js",
+      "category": "main",
+      "enabled": true,
+      "description": "Emwbd provider. Hard 12s deadline, dual entry contract.",
+      "version": "1.0.0",
+      "author": "Community",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "hasSettings": false,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "hi",
+        "en",
+        "multi"
+      ],
+      "group": "regional"
+    },
+    {
+      "id": "1tamilmv",
+      "name": "1Tamilmv",
+      "filename": "providers/1tamilmv.js",
+      "category": "main",
+      "enabled": true,
+      "description": "1Tamilmv provider. Hard 12s deadline, dual entry contract.",
+      "version": "1.0.0",
+      "author": "Community",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "hasSettings": false,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "hi",
+        "en",
+        "multi"
+      ],
+      "group": "regional"
+    },
+    {
+      "id": "freekz",
+      "name": "Freekz",
+      "filename": "providers/freekz.js",
+      "category": "main",
+      "enabled": true,
+      "description": "Freekz provider. Hard 12s deadline, dual entry contract.",
+      "version": "1.0.0",
+      "author": "Community",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "hasSettings": false,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "hi",
+        "en",
+        "multi"
+      ],
+      "group": "regional"
+    },
+    {
+      "id": "movy",
+      "name": "Movy",
+      "filename": "providers/movy.js",
+      "category": "main",
+      "enabled": true,
+      "description": "Movy provider. Hard 12s deadline, dual entry contract.",
+      "version": "1.0.0",
+      "author": "Community",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "hasSettings": false,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "hi",
+        "en",
+        "multi"
+      ],
+      "group": "international_anime"
+    },
+    {
+      "id": "bingr",
+      "name": "Bingr",
+      "filename": "providers/bingr.js",
+      "category": "main",
+      "enabled": true,
+      "description": "Bingr provider. Hard 12s deadline, dual entry contract.",
+      "version": "1.0.0",
+      "author": "Community",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "hasSettings": false,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "hi",
+        "en",
+        "multi"
+      ],
+      "group": "international_anime"
+    },
     {
       "id": "arrowtv",
       "name": "ArrowTV",
@@ -25,7 +621,8 @@
         "en",
         "multi"
       ],
-      "category": "main"
+      "category": "main",
+      "group": "international_anime"
     }
   ]
 }

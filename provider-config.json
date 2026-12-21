@@ -1,0 +1,26 @@
+{
+  "name": "PrimeBox Provider Configuration",
+  "version": "1.0.0",
+  "main": {
+    "total": 25,
+    "providers": ["vegamovies","4khdhub","hdhub4u","netmirror","flixfox","uhdmovies","fmovies","movies4u","7movies","cncversemobile","hdo","allmovieland","filmyzilla","filmyfly","desiserials","9kmovies","istreamflare","cinemaluxe","einthusan","emwbd","1tamilmv","freekz","movy","bingr","arrowtv"]
+  },
+  "fallback": {
+    "providers": ["fivemovierulz","bollyflix","hdmovie2","uhdmoviesplus","netout","racz"]
+  },
+  "categories": {
+    "all_rounder": ["vegamovies","4khdhub","hdhub4u","netmirror","flixfox","uhdmovies","movies4u","7movies","hdo","allmovieland"],
+    "hindi_movies": ["filmyzilla","filmyfly","9kmovies","bollyflix"],
+    "tv_serials": ["desiserials"],
+    "regional": ["einthusan","emwbd","1tamilmv","freekz"],
+    "international_anime": ["movy","bingr","arrowtv","animedekho"],
+    "live_tv": []
+  },
+  "settings": {
+    "main_enabled": true,
+    "fallback_enabled": true,
+    "automatic_fallback": true,
+    "live_tv_requires_separate_provider": true,
+    "verify_playback_before_marking_working": true
+  }
+}
