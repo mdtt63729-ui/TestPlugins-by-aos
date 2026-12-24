@@ -644,6 +644,82 @@
       "contentLanguage": [
         "en"
       ]
+    },
+    {
+      "id": "castletv",
+      "name": "CastleTV",
+      "description": "CastleTV app API provider with AES-encrypted responses, catalogue search, season/episode lookup and multi-language HLS streams plus subtitles. Hard 20s deadline, dual entry contract.",
+      "version": "1.0.0",
+      "author": "CloudStream Port",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/castletv.js",
+      "enabled": true,
+      "hasSettings": false,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "logo": "https://api.hlowb.com/favicon.ico",
+      "contentLanguage": [
+        "hi",
+        "en",
+        "multi"
+      ],
+      "category": "main"
+    },
+    {
+      "id": "dooflix_4khdhub",
+      "name": "DooFlix 4KHDHub",
+      "description": "DooFlix 11.1 official 4KHDHub TV scraper rebuilt to return resolved HubCloud/HubDrive streams directly and sync results to the WatchKar cache. Hard 20s deadline, dual entry contract.",
+      "version": "1.0.0",
+      "author": "DooFlix Port",
+      "supportedTypes": [
+        "tv"
+      ],
+      "filename": "providers/dooflix_4khdhub.js",
+      "enabled": true,
+      "hasSettings": false,
+      "formats": [
+        "mkv",
+        "mp4",
+        "m3u8"
+      ],
+      "logo": "https://4khdhub.one/favicon.ico",
+      "contentLanguage": [
+        "hi",
+        "en",
+        "multi"
+      ],
+      "category": "main"
+    },
+    {
+      "id": "dooflix_ultra",
+      "name": "DooFlix Ultra (Main)",
+      "description": "DooFlix 11.1 WatchKar Ultra stream cache (stream/cdn.watchkar.com) plus cached HubCloud/HubDrive/PixelDrain links resolved to direct playable streams. Hard 20s deadline, dual entry contract.",
+      "version": "1.0.0",
+      "author": "DooFlix Port",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/dooflix_ultra.js",
+      "enabled": true,
+      "hasSettings": false,
+      "formats": [
+        "mkv",
+        "mp4",
+        "m3u8"
+      ],
+      "logo": "https://www.dooflixapk.com/favicon.ico",
+      "contentLanguage": [
+        "hi",
+        "en",
+        "multi"
+      ],
+      "category": "main"
     }
   ]
 }
