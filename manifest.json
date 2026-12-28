@@ -3,60 +3,12 @@
   "version": "1.0.0",
   "scrapers": [
     {
-      "id": "vegamovies",
-      "name": "Vegamovies",
-      "filename": "providers/vegamovies.js",
-      "category": "main",
-      "enabled": true,
-      "description": "Vegamovies provider. Hard 12s deadline, dual entry contract.",
-      "version": "1.0.2",
-      "author": "Community",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "hasSettings": false,
-      "formats": [
-        "m3u8",
-        "mp4"
-      ],
-      "contentLanguage": [
-        "hi",
-        "en",
-        "multi"
-      ],
-      "group": "all_rounder"
-    },
-    {
-      "id": "4khdhub",
-      "name": "4KHDHub",
-      "filename": "providers/4khdhub.js",
-      "category": "main",
-      "enabled": true,
-      "description": "4KHDHub (All-in-One-Nuvio) direct links: TMDB title search, HubCloud/HubCDN resolution to direct mkv/mp4. Hard 20s deadline, dual entry contract.",
-      "version": "1.0.3",
-      "author": "Nuvio Team",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "hasSettings": false,
-      "formats": [
-        "mkv"
-      ],
-      "contentLanguage": [
-        "en"
-      ],
-      "group": "all_rounder",
-      "logo": "https://www.google.com/s2/favicons?domain=4khdhub.click&sz=128"
-    },
-    {
       "id": "hdhub4u",
       "name": "Hdhub4U",
       "filename": "providers/hdhub4u.js",
       "category": "main",
       "enabled": true,
-      "description": "Hdhub4U provider. Hard 12s deadline, dual entry contract.",
+      "description": "Hindi movies and web series from HDHub4U (Typesense search -> HubCloud/HubCDN/HubDrive/HBLinks/HDStream4u -> FSL R2/PixelDrain/direct). Hard 20s deadline, dual entry contract.",
       "version": "1.0.2",
       "author": "Community",
       "supportedTypes": [
@@ -74,6 +26,31 @@
         "multi"
       ],
       "group": "all_rounder"
+    },
+    {
+      "id": "uhdmoviesplus",
+      "name": "UHDMovies+",
+      "description": "4KHDHub.shop provider: JSON search, embedded pack parsing, per-episode selection and hubcloud -> FSL R2 / 10Gbps / PixelDrain direct links. Hard 20s deadline, dual entry contract.",
+      "version": "1.0.0",
+      "author": "CloudStream Port",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/uhdmoviesplus.js",
+      "enabled": true,
+      "hasSettings": false,
+      "formats": [
+        "mp4",
+        "m3u8"
+      ],
+      "logo": "https://4khdhub.shop/favicon.ico",
+      "contentLanguage": [
+        "hi",
+        "en",
+        "multi"
+      ],
+      "category": "main"
     },
     {
       "id": "netmirror",
@@ -81,7 +58,7 @@
       "filename": "providers/netmirror.js",
       "category": "main",
       "enabled": true,
-      "description": "Netmirror provider. Hard 12s deadline, dual entry contract.",
+      "description": "Netflix, Prime Video and Hotstar content via NetMirror mobile APIs with cookie verification, adaptive HLS playlists and multi-language subtitles. Hard 20s deadline, dual entry contract.",
       "version": "1.0.2",
       "author": "Community",
       "supportedTypes": [
@@ -106,7 +83,7 @@
       "filename": "providers/flixfox.js",
       "category": "main",
       "enabled": true,
-      "description": "Flixfox provider. Hard 12s deadline, dual entry contract.",
+      "description": "FlixFox app API provider with AES-encrypted responses, catalogue search, season/episode lookup and multi-resolution HLS streams plus subtitles. Hard 20s deadline, dual entry contract.",
       "version": "1.0.2",
       "author": "Community",
       "supportedTypes": [
@@ -126,152 +103,30 @@
       "group": "all_rounder"
     },
     {
-      "id": "uhdmovies",
-      "name": "Uhdmovies",
-      "filename": "providers/uhdmovies.js",
-      "category": "main",
-      "enabled": true,
-      "description": "Uhdmovies provider. Hard 12s deadline, dual entry contract.",
-      "version": "1.0.2",
-      "author": "Community",
+      "id": "dooflix_ultra",
+      "name": "DooFlix Ultra (Main)",
+      "description": "DooFlix movie and TV provider using the 4KHDHub JSON backend (search -> packs -> HubCloud/TBOX/ZipDisk direct MP4/HLS). Hard 20s deadline, dual entry contract.",
+      "version": "1.0.0",
+      "author": "DooFlix Port",
       "supportedTypes": [
         "movie",
         "tv"
       ],
+      "filename": "providers/dooflix_ultra.js",
+      "enabled": true,
       "hasSettings": false,
       "formats": [
-        "m3u8",
-        "mp4"
+        "mkv",
+        "mp4",
+        "m3u8"
       ],
+      "logo": "https://www.dooflixapk.com/favicon.ico",
       "contentLanguage": [
         "hi",
         "en",
         "multi"
       ],
-      "group": "all_rounder"
-    },
-    {
-      "id": "fmovies",
-      "name": "Fmovies",
-      "filename": "providers/fmovies.js",
-      "category": "main",
-      "enabled": true,
-      "description": "Fmovies provider. Hard 12s deadline, dual entry contract.",
-      "version": "1.0.2",
-      "author": "Community",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "hasSettings": false,
-      "formats": [
-        "m3u8",
-        "mp4"
-      ],
-      "contentLanguage": [
-        "hi",
-        "en",
-        "multi"
-      ]
-    },
-    {
-      "id": "movies4u",
-      "name": "Movies4U",
-      "filename": "providers/movies4u.js",
-      "category": "main",
-      "enabled": true,
-      "description": "Movies4U provider. Hard 12s deadline, dual entry contract.",
-      "version": "1.0.2",
-      "author": "Community",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "hasSettings": false,
-      "formats": [
-        "m3u8",
-        "mp4"
-      ],
-      "contentLanguage": [
-        "hi",
-        "en",
-        "multi"
-      ],
-      "group": "all_rounder"
-    },
-    {
-      "id": "7movies",
-      "name": "7Movies",
-      "filename": "providers/7movies.js",
-      "category": "main",
-      "enabled": true,
-      "description": "7Movies provider. Hard 12s deadline, dual entry contract.",
-      "version": "1.0.2",
-      "author": "Community",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "hasSettings": false,
-      "formats": [
-        "m3u8",
-        "mp4"
-      ],
-      "contentLanguage": [
-        "hi",
-        "en",
-        "multi"
-      ],
-      "group": "all_rounder"
-    },
-    {
-      "id": "cncversemobile",
-      "name": "Cncversemobile",
-      "filename": "providers/cncversemobile.js",
-      "category": "main",
-      "enabled": true,
-      "description": "Cncversemobile provider. Hard 12s deadline, dual entry contract.",
-      "version": "1.0.2",
-      "author": "Community",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "hasSettings": false,
-      "formats": [
-        "m3u8",
-        "mp4"
-      ],
-      "contentLanguage": [
-        "hi",
-        "en",
-        "multi"
-      ]
-    },
-    {
-      "id": "hdo",
-      "name": "Hdo",
-      "filename": "providers/hdo.js",
-      "category": "main",
-      "enabled": true,
-      "description": "Hdo provider. Hard 12s deadline, dual entry contract.",
-      "version": "1.0.2",
-      "author": "Community",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "hasSettings": false,
-      "formats": [
-        "m3u8",
-        "mp4"
-      ],
-      "contentLanguage": [
-        "hi",
-        "en",
-        "multi"
-      ],
-      "group": "all_rounder"
+      "category": "main"
     },
     {
       "id": "allmovieland",
@@ -279,7 +134,7 @@
       "filename": "providers/allmovieland.js",
       "category": "main",
       "enabled": true,
-      "description": "Allmovieland provider. Hard 12s deadline, dual entry contract.",
+      "description": "Movies and TV from the AllMovieLand API (mapi.elochkaigolochla.com) with direct HDVB playlist m3u8 resolution and language labels. Hard 20s deadline, dual entry contract.",
       "version": "1.0.2",
       "author": "Community",
       "supportedTypes": [
@@ -304,32 +159,7 @@
       "filename": "providers/filmyzilla.js",
       "category": "main",
       "enabled": true,
-      "description": "Filmyzilla provider. Hard 12s deadline, dual entry contract.",
-      "version": "1.0.2",
-      "author": "Community",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "hasSettings": false,
-      "formats": [
-        "m3u8",
-        "mp4"
-      ],
-      "contentLanguage": [
-        "hi",
-        "en",
-        "multi"
-      ],
-      "group": "hindi_movies"
-    },
-    {
-      "id": "filmyfly",
-      "name": "Filmyfly",
-      "filename": "providers/filmyfly.js",
-      "category": "main",
-      "enabled": true,
-      "description": "Filmyfly provider. Hard 12s deadline, dual entry contract.",
+      "description": "Bollywood, Hollywood and South Hindi movies and web series from FilmyZilla with hubcdn/hubcloud direct link resolution. Hard 20s deadline, dual entry contract.",
       "version": "1.0.2",
       "author": "Community",
       "supportedTypes": [
@@ -354,7 +184,7 @@
       "filename": "providers/desiserials.js",
       "category": "main",
       "enabled": true,
-      "description": "Desiserials provider. Hard 12s deadline, dual entry contract.",
+      "description": "Indian TV serials and episodes from desi-serials.to (episode pages -> Desi family/SpeedWatch/VkPrime/flow.tvlogy HLS/MP4). Hard 20s deadline, dual entry contract.",
       "version": "1.0.2",
       "author": "Community",
       "supportedTypes": [
@@ -374,177 +204,30 @@
       "group": "tv_serials"
     },
     {
-      "id": "9kmovies",
-      "name": "9Kmovies",
-      "filename": "providers/9kmovies.js",
-      "category": "main",
-      "enabled": true,
-      "description": "9Kmovies provider. Hard 12s deadline, dual entry contract.",
-      "version": "1.0.2",
-      "author": "Community",
+      "id": "animedekho",
+      "name": "AnimeDekho",
+      "description": "Anime and movies in Hindi dubbed from animedekho.tv (seasons/episodes -> NeoCDN/Abyass/GDMirrorbot/AWSStream/StreamRuby). Hard 20s deadline, dual entry contract.",
+      "version": "1.0.0",
+      "author": "CloudStream Port",
       "supportedTypes": [
         "movie",
-        "tv"
+        "tv",
+        "anime"
       ],
+      "filename": "providers/animedekho.js",
+      "enabled": true,
       "hasSettings": false,
       "formats": [
         "m3u8",
         "mp4"
       ],
+      "logo": "https://animedekho.tv/favicon.ico",
       "contentLanguage": [
         "hi",
         "en",
-        "multi"
+        "ja"
       ],
-      "group": "hindi_movies"
-    },
-    {
-      "id": "istreamflare",
-      "name": "Istreamflare",
-      "filename": "providers/istreamflare.js",
-      "category": "main",
-      "enabled": true,
-      "description": "Istreamflare provider. Hard 12s deadline, dual entry contract.",
-      "version": "1.0.2",
-      "author": "Community",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "hasSettings": false,
-      "formats": [
-        "m3u8",
-        "mp4"
-      ],
-      "contentLanguage": [
-        "hi",
-        "en",
-        "multi"
-      ]
-    },
-    {
-      "id": "cinemaluxe",
-      "name": "Cinemaluxe",
-      "filename": "providers/cinemaluxe.js",
-      "category": "main",
-      "enabled": true,
-      "description": "Cinemaluxe provider. Hard 12s deadline, dual entry contract.",
-      "version": "1.0.2",
-      "author": "Community",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "hasSettings": false,
-      "formats": [
-        "m3u8",
-        "mp4"
-      ],
-      "contentLanguage": [
-        "hi",
-        "en",
-        "multi"
-      ]
-    },
-    {
-      "id": "einthusan",
-      "name": "Einthusan",
-      "filename": "providers/einthusan.js",
-      "category": "main",
-      "enabled": true,
-      "description": "Einthusan provider. Hard 12s deadline, dual entry contract.",
-      "version": "1.0.2",
-      "author": "Community",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "hasSettings": false,
-      "formats": [
-        "m3u8",
-        "mp4"
-      ],
-      "contentLanguage": [
-        "hi",
-        "en",
-        "multi"
-      ],
-      "group": "regional"
-    },
-    {
-      "id": "emwbd",
-      "name": "Emwbd",
-      "filename": "providers/emwbd.js",
-      "category": "main",
-      "enabled": true,
-      "description": "Emwbd provider. Hard 12s deadline, dual entry contract.",
-      "version": "1.0.2",
-      "author": "Community",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "hasSettings": false,
-      "formats": [
-        "m3u8",
-        "mp4"
-      ],
-      "contentLanguage": [
-        "hi",
-        "en",
-        "multi"
-      ],
-      "group": "regional"
-    },
-    {
-      "id": "1tamilmv",
-      "name": "1Tamilmv",
-      "filename": "providers/1tamilmv.js",
-      "category": "main",
-      "enabled": true,
-      "description": "1Tamilmv provider. Hard 12s deadline, dual entry contract.",
-      "version": "1.0.2",
-      "author": "Community",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "hasSettings": false,
-      "formats": [
-        "m3u8",
-        "mp4"
-      ],
-      "contentLanguage": [
-        "hi",
-        "en",
-        "multi"
-      ],
-      "group": "regional"
-    },
-    {
-      "id": "freekz",
-      "name": "Freekz",
-      "filename": "providers/freekz.js",
-      "category": "main",
-      "enabled": true,
-      "description": "Freekz provider. Hard 12s deadline, dual entry contract.",
-      "version": "1.0.2",
-      "author": "Community",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "hasSettings": false,
-      "formats": [
-        "m3u8",
-        "mp4"
-      ],
-      "contentLanguage": [
-        "hi",
-        "en",
-        "multi"
-      ],
-      "group": "regional"
+      "category": "main"
     },
     {
       "id": "movy",
@@ -552,7 +235,7 @@
       "filename": "providers/movy.js",
       "category": "main",
       "enabled": true,
-      "description": "Movy provider. Hard 12s deadline, dual entry contract.",
+      "description": "Movies and TV from Movy multi-server direct HLS/MP4 sources (Miami, Vegas, Reno, Oakland, Chicago, Portland, Delhi) with English/Hindi audio. Hard 20s deadline, dual entry contract.",
       "version": "1.0.2",
       "author": "Community",
       "supportedTypes": [
@@ -572,12 +255,12 @@
       "group": "international_anime"
     },
     {
-      "id": "bingr",
-      "name": "Bingr",
-      "filename": "providers/bingr.js",
+      "id": "cncversemobile",
+      "name": "Cncversemobile",
+      "filename": "providers/cncversemobile.js",
       "category": "main",
       "enabled": true,
-      "description": "Bingr provider. Hard 12s deadline, dual entry contract.",
+      "description": "NetMirror/NewTV mobile API client (Netflix, Prime Video, Hotstar) with rotating domain resolver, t_hash_t cookie and adaptive HLS + captions. Hard 20s deadline, dual entry contract.",
       "version": "1.0.2",
       "author": "Community",
       "supportedTypes": [
@@ -593,54 +276,6 @@
         "hi",
         "en",
         "multi"
-      ],
-      "group": "international_anime"
-    },
-    {
-      "id": "arrowtv",
-      "name": "ArrowTV",
-      "description": "ArrowTV (arrowtv.net) dual-backend aggregator: movies, TV and anime with HLS streams. Hard 12s deadline.",
-      "version": "1.0.2",
-      "author": "Community",
-      "supportedTypes": [
-        "movie",
-        "tv",
-        "anime"
-      ],
-      "filename": "providers/arrowtv.js",
-      "enabled": true,
-      "hasSettings": false,
-      "formats": [
-        "m3u8",
-        "mp4"
-      ],
-      "contentLanguage": [
-        "hi",
-        "en",
-        "multi"
-      ],
-      "category": "main",
-      "group": "international_anime"
-    },
-    {
-      "id": "zz-probe",
-      "name": "ZZ Probe (diagnostic)",
-      "category": "main",
-      "enabled": true,
-      "description": "Diagnostic provider: one HTTPS request, reports status and latency. Used to test whether the app JS fetch bridge works.",
-      "version": "1.0.0",
-      "author": "PrimeBox",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/zz-probe.js",
-      "hasSettings": false,
-      "formats": [
-        "m3u8"
-      ],
-      "contentLanguage": [
-        "en"
       ]
     },
     {
@@ -669,55 +304,52 @@
       "category": "main"
     },
     {
-      "id": "dooflix_4khdhub",
-      "name": "DooFlix 4KHDHub",
-      "description": "DooFlix 11.1 official 4KHDHub TV scraper rebuilt to return resolved HubCloud/HubDrive streams directly and sync results to the WatchKar cache. Hard 20s deadline, dual entry contract.",
-      "version": "1.0.0",
-      "author": "DooFlix Port",
-      "supportedTypes": [
-        "tv"
-      ],
-      "filename": "providers/dooflix_4khdhub.js",
+      "id": "einthusan",
+      "name": "Einthusan",
+      "filename": "providers/einthusan.js",
+      "category": "main",
       "enabled": true,
-      "hasSettings": false,
-      "formats": [
-        "mkv",
-        "mp4",
-        "m3u8"
-      ],
-      "logo": "https://4khdhub.one/favicon.ico",
-      "contentLanguage": [
-        "hi",
-        "en",
-        "multi"
-      ],
-      "category": "main"
-    },
-    {
-      "id": "dooflix_ultra",
-      "name": "DooFlix Ultra (Main)",
-      "description": "DooFlix 11.1 WatchKar Ultra stream cache (stream/cdn.watchkar.com) plus cached HubCloud/HubDrive/PixelDrain links resolved to direct playable streams. Hard 20s deadline, dual entry contract.",
-      "version": "1.0.0",
-      "author": "DooFlix Port",
+      "description": "South Asian movies from einthusan.tv (Tamil/Hindi/Telugu/Malayalam/Kannada/Bengali/Marathi/Punjabi) with direct MP4/HLS links via cdn1.einthusan.io. Hard 20s deadline, dual entry contract.",
+      "version": "1.0.2",
+      "author": "Community",
       "supportedTypes": [
         "movie",
         "tv"
       ],
-      "filename": "providers/dooflix_ultra.js",
-      "enabled": true,
       "hasSettings": false,
       "formats": [
-        "mkv",
-        "mp4",
-        "m3u8"
+        "m3u8",
+        "mp4"
       ],
-      "logo": "https://www.dooflixapk.com/favicon.ico",
       "contentLanguage": [
         "hi",
         "en",
         "multi"
       ],
-      "category": "main"
+      "group": "regional"
+    },
+    {
+      "id": "4khdhub",
+      "name": "4KHDHub",
+      "filename": "providers/4khdhub.js",
+      "category": "main",
+      "enabled": true,
+      "description": "4KHDHub (All-in-One-Nuvio) direct links: TMDB title search, HubCloud/HubCDN resolution. Hard 20s deadline, dual entry contract.",
+      "version": "1.0.3",
+      "author": "Nuvio Team",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "hasSettings": false,
+      "formats": [
+        "mkv"
+      ],
+      "contentLanguage": [
+        "en"
+      ],
+      "group": "all_rounder",
+      "logo": "https://www.google.com/s2/favicons?domain=4khdhub.click&sz=128"
     }
   ]
 }
