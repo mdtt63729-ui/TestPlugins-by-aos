@@ -29,28 +29,26 @@
     },
     {
       "id": "4khdhub",
-      "name": "4Khdhub",
+      "name": "4KHDHub",
       "filename": "providers/4khdhub.js",
       "category": "main",
       "enabled": true,
-      "description": "4Khdhub provider. Hard 12s deadline, dual entry contract.",
-      "version": "1.0.2",
-      "author": "Community",
+      "description": "4KHDHub (All-in-One-Nuvio) direct links: TMDB title search, HubCloud/HubCDN resolution to direct mkv/mp4. Hard 20s deadline, dual entry contract.",
+      "version": "1.0.3",
+      "author": "Nuvio Team",
       "supportedTypes": [
         "movie",
         "tv"
       ],
       "hasSettings": false,
       "formats": [
-        "m3u8",
-        "mp4"
+        "mkv"
       ],
       "contentLanguage": [
-        "hi",
-        "en",
-        "multi"
+        "en"
       ],
-      "group": "all_rounder"
+      "group": "all_rounder",
+      "logo": "https://www.google.com/s2/favicons?domain=4khdhub.click&sz=128"
     },
     {
       "id": "hdhub4u",
