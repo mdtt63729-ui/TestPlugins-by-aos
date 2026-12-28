@@ -31,7 +31,7 @@ async function request(url, opts, timeoutMs) {
 
 async function getText(url, headers, timeoutMs) {
     try {
-        var res = await safeFetch(url, { headers: Object.assign({ 'User-Agent': UA }, headers || {}) }, Math.min(Number(timeoutMs) || 3000, 8000));
+        var res = await safeFetch(url, { headers: Object.assign({ 'User-Agent': UA }, headers || {}) }, Math.min(Number(timeoutMs) || 8000, 8000));
         if (!res) return '';
         var txt = await res.text();
         return txt || '';
@@ -81,7 +81,7 @@ async function resolveMetadata(tmdbId, mediaType, extraArgs) {
     if ((!title || !year || !origLang) && tmdbId) {
         try {
             var type = mediaType === 'movie' ? 'movie' : 'tv';
-            var data = await getJson(TMDB_PROXY_URL + '/' + type + '/' + tmdbId + '?language=en-US&append_to_response=external_ids', { 'User-Agent': UA }, 8000);
+            var data = await getJson(TMDB_PROXY_URL + '/' + type + '/' + tmdbId + '?language=en-US&append_to_response=external_ids', { 'User-Agent': UA }, 4500);
             if (data) {
                 title = title || data.title || data.name || '';
                 origTitle = origTitle || data.original_title || data.original_name || '';
@@ -235,7 +235,7 @@ function hubB64(s) { return b64Decode(s); }
 async function followRedirects(url, referer) {
     var cur = url;
     for (var hop = 0; hop < 6; hop++) {
-        var res = await safeFetch(cur, { redirect: 'manual', headers: { 'User-Agent': UA, 'Referer': referer || '', 'Range': 'bytes=0-1023' } }, 8000).catch(function() { return null; });
+        var res = await safeFetch(cur, { redirect: 'manual', headers: { 'User-Agent': UA, 'Referer': referer || '', 'Range': 'bytes=0-1023' } }, 7000).catch(function() { return null; });
         if (!res) return '';
         var loc = res.headers && (res.headers.get('location') || res.headers.get('Location'));
         if (loc) {
@@ -415,7 +415,7 @@ async function extractAbyass(url, referer, name) {
             method: 'POST',
             headers: { 'User-Agent': UA, 'Content-Type': 'application/json', 'Origin': 'https://playhydrax.com', 'Referer': 'https://playhydrax.com/' },
             body: JSON.stringify({ text: m[1] })
-        }, 12000);
+        }, 8000);
         if (r) res = JSON.parse(await r.text());
     } catch (_) {}
     var sources = res && res.result && res.result.sources ? res.result.sources : (res && res.sources ? res.sources : []);
@@ -595,7 +595,7 @@ async function cncVerifyCookie(mainUrl) {
         'User-Agent': CNC_COOKIE_UA, 'X-Requested-With': 'app.netmirror.netmirrornew',
         'Cache-Control': 'no-cache', 'Pragma': 'no-cache', 'Expires': '0',
         'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
-    }, 12000);
+    }, 8000);
     if (!home) return '';
     var addhash = (home.match(/data-addhash=["']([^"']+)["']/i) || [])[1] || '';
     if (!addhash) return '';
@@ -604,7 +604,7 @@ async function cncVerifyCookie(mainUrl) {
             method: 'POST',
             headers: { 'User-Agent': CNC_COOKIE_UA, 'X-Requested-With': 'XMLHttpRequest', 'Content-Type': 'application/x-www-form-urlencoded', 'Referer': mainUrl + '/mobile/home?app=1', 'Origin': mainUrl },
             body: 'verify=' + encodeURIComponent(addhash)
-        }, 12000).catch(function() { return null; });
+        }, 8000).catch(function() { return null; });
         if (res) {
             var txt = await res.text().catch(function() { return ''; });
             var sc = cncHeader(res.headers, 'set-cookie');
@@ -777,65 +777,6 @@ async function getStreams(tmdbId, mediaType, season, episode, extraArgs) {
         return streams;
     } catch (_) { return []; }
 }
-
-if (typeof globalThis !== 'undefined') globalThis.getStreams = getStreams;
-
-/* ===== Nuvio entry wrapper: dual contract + hard deadline (added) ===== */
-var __DEADLINE_MS = 20000;
-
-function __normalizeCallArgs(a, b, c, d, e) {
-    var callArgs = (typeof globalThis !== 'undefined' && globalThis.__CALL_ARGS__) || {};
-    var info = {};
-    if (a && typeof a === 'object') {
-        Object.assign(info, callArgs, a);
-    } else {
-        Object.assign(info, callArgs);
-        if (a !== undefined && a !== null && a !== '') info.tmdbId = a;
-        if (b) info.mediaType = b;
-        if (c !== undefined && c !== null && c !== '') info.season = c;
-        if (d !== undefined && d !== null && d !== '') info.episode = d;
-        if (e && typeof e === 'object') Object.assign(info, e);
-    }
-    return info;
-}
-
-function __pickArg(obj, keys) {
-    for (var i = 0; i < keys.length; i++) {
-        var v = obj[keys[i]];
-        if (v !== undefined && v !== null && v !== '') return v;
-    }
-    return '';
-}
-
-function __withDeadline(promise, ms) {
-    return new Promise(function(resolve) {
-        var done = false;
-        var timer = setTimeout(function() {
-            if (!done) { done = true; resolve([]); }
-        }, ms);
-        Promise.resolve(promise).then(function(v) {
-            if (!done) { done = true; clearTimeout(timer); resolve(v || []); }
-        }, function() {
-            if (!done) { done = true; clearTimeout(timer); resolve([]); }
-        });
-    });
-}
-
-var __baseGetStreams = getStreams;
-
-getStreams = async function(mediaInfo, mediaType, season, episode, extraArgs) {
-    var info = __normalizeCallArgs(mediaInfo, mediaType, season, episode, extraArgs);
-    var tmdbId = String(__pickArg(info, ['tmdbId', 'tmdb_id', 'tmdbID', 'id']) || '').trim();
-    if (!tmdbId || /^tt\d+/i.test(tmdbId)) return [];
-    var type = String(__pickArg(info, ['mediaType', 'media_type', 'type']) || 'movie').toLowerCase();
-    var sNum = Number(__pickArg(info, ['season', 'seasonNumber', 'season_number'])) || 1;
-    var eNum = Number(__pickArg(info, ['episode', 'episodeNumber', 'episode_number'])) || 1;
-    try {
-        return await __withDeadline(__baseGetStreams(tmdbId, type, sNum, eNum, info), __DEADLINE_MS);
-    } catch (_) {
-        return [];
-    }
-};
 
 if (typeof module !== 'undefined' && module.exports) module.exports = { getStreams: getStreams };
 if (typeof globalThis !== 'undefined') globalThis.getStreams = getStreams;

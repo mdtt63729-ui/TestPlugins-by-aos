@@ -30,7 +30,7 @@ async function request(url, opts, timeoutMs) {
 
 async function getText(url, headers, timeoutMs) {
     try {
-        var res = await safeFetch(url, { headers: Object.assign({ 'User-Agent': UA }, headers || {}) }, Math.min(Number(timeoutMs) || 3000, 8000));
+        var res = await safeFetch(url, { headers: Object.assign({ 'User-Agent': UA }, headers || {}) }, Math.min(Number(timeoutMs) || 8000, 8000));
         if (!res) return '';
         var txt = await res.text();
         return txt || '';
@@ -80,7 +80,7 @@ async function resolveMetadata(tmdbId, mediaType, extraArgs) {
     if ((!title || !year || !origLang) && tmdbId) {
         try {
             var type = mediaType === 'movie' ? 'movie' : 'tv';
-            var data = await getJson(TMDB_PROXY_URL + '/' + type + '/' + tmdbId + '?language=en-US&append_to_response=external_ids', { 'User-Agent': UA }, 8000);
+            var data = await getJson(TMDB_PROXY_URL + '/' + type + '/' + tmdbId + '?language=en-US&append_to_response=external_ids', { 'User-Agent': UA }, 4500);
             if (data) {
                 title = title || data.title || data.name || '';
                 origTitle = origTitle || data.original_title || data.original_name || '';
@@ -234,7 +234,7 @@ function hubB64(s) { return b64Decode(s); }
 async function followRedirects(url, referer) {
     var cur = url;
     for (var hop = 0; hop < 6; hop++) {
-        var res = await safeFetch(cur, { redirect: 'manual', headers: { 'User-Agent': UA, 'Referer': referer || '', 'Range': 'bytes=0-1023' } }, 8000).catch(function() { return null; });
+        var res = await safeFetch(cur, { redirect: 'manual', headers: { 'User-Agent': UA, 'Referer': referer || '', 'Range': 'bytes=0-1023' } }, 7000).catch(function() { return null; });
         if (!res) return '';
         var loc = res.headers && (res.headers.get('location') || res.headers.get('Location'));
         if (loc) {
@@ -414,7 +414,7 @@ async function extractAbyass(url, referer, name) {
             method: 'POST',
             headers: { 'User-Agent': UA, 'Content-Type': 'application/json', 'Origin': 'https://playhydrax.com', 'Referer': 'https://playhydrax.com/' },
             body: JSON.stringify({ text: m[1] })
-        }, 12000);
+        }, 8000);
         if (r) res = JSON.parse(await r.text());
     } catch (_) {}
     var sources = res && res.result && res.result.sources ? res.result.sources : (res && res.sources ? res.sources : []);
@@ -656,100 +656,207 @@ async function resolveDesiEmbed(link, referer) {
     return out;
 }
 
-async function getStreams(tmdbId, mediaType, season, episode, extraArgs) {
-    try {
-        var isMovie = mediaType !== 'tv' && mediaType !== 'anime';
-        var sNum = Number(season) || 1, eNum = Number(episode) || 1;
-        var meta = await resolveMetadata(tmdbId, mediaType, extraArgs);
-        var queries = [stripTitle(meta.title), meta.title, meta.origTitle].filter(Boolean);
-        var items = [];
-        for (var qi = 0; qi < queries.length && !items.length; qi++) items = await searchDesi(queries[qi]);
-        if (!items.length) return [];
-        items.sort(function(a, b) { return scoreItem(b, meta, isMovie) - scoreItem(a, meta, isMovie); });
-        var streams = [], seen = {};
-        for (var ci = 0; ci < items.length && ci < 3 && !streams.length; ci++) {
-            var pageUrl = items[ci].url;
-            var html = await getText(pageUrl, { 'User-Agent': DESI_UA, 'Referer': MAIN + '/' }, 8000);
-            if (!html) continue;
-            var title = decodeEntities(((html.match(/<h1[^>]*class=["'][^"']*page-title[^"']*["'][^>]*>([\s\S]*?)<\/h1>/i) || html.match(/<h1[^>]*class=["'][^"']*entry-title[^"']*["'][^>]*>([\s\S]*?)<\/h1>/i) || [])[1] || items[ci].title)).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
-            var eps = [], ere = /<article[^>]*class=["'][^"']*type-post[^"']*["'][\s\S]*?<h[23][^>]*class=["'][^"']*(?:thumb-info-inner|entry-title)[^"']*["'][^>]*>[\s\S]*?<a[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, em;
-            while ((em = ere.exec(html))) {
-                var eu = absUrl(em[1], pageUrl), et = decodeEntities(em[2].replace(/<[^>]+>/g, '')).trim();
-                if (eu === pageUrl || seen['ep:' + eu]) continue; seen['ep:' + eu] = true;
-                eps.push({ url: eu, title: et });
-            }
-            eps.reverse();
-            if (!eps.length) {
-                // The detail page is an episode post itself; extract embeds from it directly.
-                var directEmbeds = await extractDesiEmbedsFromPage(html, pageUrl, pageUrl);
-                directEmbeds.forEach(function(x) { if (!seen[x.url]) { seen[x.url] = true; streams.push(x); } });
-                continue;
-            }
-            var chosen = eps;
-            if (isMovie) chosen = eps.slice(0, 2);
-            else {
-                var epRe = new RegExp('(?:ep(?:isode)?\\s*0*' + eNum + '\\b|e0*' + eNum + '\\b|\\b' + eNum + '\\s*$)', 'i');
-                var matched = eps.filter(function(e) { return epRe.test(e.title); });
-                if (matched.length) chosen = matched;
-                else chosen = [eps[Math.min(eNum - 1, eps.length - 1)]];
-            }
-            for (var ei = 0; ei < chosen.length && ei < 6; ei++) {
-                var epHtml = await getText(chosen[ei].url, { 'User-Agent': DESI_UA, 'Referer': pageUrl }, 8000);
-                var found = await extractDesiEmbedsFromPage(epHtml, chosen[ei].url, chosen[ei].url);
-                found.forEach(function(x) { if (x.url && !seen[x.url]) { seen[x.url] = true; streams.push(x); } });
-            }
-        }
-        streams.forEach(function(st) {
-            if (!st.title) st.title = isMovie ? meta.title + ' (' + (meta.year || '') + ') - DesiSerials [' + st.quality + ']' : meta.title + ' S' + String(sNum).padStart(2, '0') + 'E' + String(eNum).padStart(2, '0') + ' - DesiSerials [' + st.quality + ']';
-        });
-        return streams;
-    } catch (_) { return []; }
-}
 
-async function extractDesiEmbedsFromPage(html, pageUrl, referer) {
-    var embeds = [], seen = {};
-    var add = function(u) {
-        if (!u) return; u = decodeEntities(u).trim();
-        if (u.indexOf('//') === 0) u = 'https:' + u;
-        u = absUrl(u, pageUrl);
-        if (!/^https?:\/\//i.test(u) || seen[u]) return;
-        if (!/desi-snation|tvarticles|desi-serials|bolly|dai\.ly|dailymotion\.com|vkprime|speedwatch|iframe|embed|player|stream|flow\.tvlogy/i.test(u)) return;
-        seen[u] = true; embeds.push(u);
-    };
-    var re = /<iframe[^>]*src=["']([^"']+)["']/gi, m;
-    while ((m = re.exec(html))) add(m[1]);
-    var pre = /<div[^>]*class=["'][^"']*entry-content[^"']*["'][\s\S]*?<\/div>/i;
-    var content = (html.match(pre) || [html])[0];
-    var are = /<p[^>]*>[\s\S]*?<a[^>]*href=["']([^"']+)["']/gi;
-    while ((m = are.exec(content))) add(m[1]);
-    var out = [], seenOut = {};
-    for (var i = 0; i < embeds.length && i < 12; i++) {
-        var res = await resolveDesiEmbed(embeds[i], referer || MAIN + '/');
-        res.forEach(function(x) {
-            if (!x.url || seenOut[x.url]) return; seenOut[x.url] = true;
-            var q = x.quality && x.quality !== 'Auto' ? x.quality : (cleanQuality(html + ' ' + x.url) || 'Auto');
-            out.push({
-                name: 'DesiSerials | ' + (x.name || 'Stream') + ' (' + q + ')',
-                title: '',
-                url: x.url, quality: q, type: x.type || mediaTypeOf(x.url), provider: 'desiserials', language: 'hi',
-                headers: x.headers || { 'User-Agent': DESI_UA, 'Referer': referer || MAIN + '/' }
-            });
+var DS_MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+function dsDateLabel(airDate) {
+    var m = String(airDate || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return '';
+    var d = parseInt(m[3], 10), mo = parseInt(m[2], 10) - 1, y = m[1];
+    if (mo < 0 || mo > 11) return '';
+    var suf = (d % 100 >= 11 && d % 100 <= 13) ? 'th' : (d % 10 === 1 ? 'st' : (d % 10 === 2 ? 'nd' : (d % 10 === 3 ? 'rd' : 'th')));
+    return d + suf + ' ' + DS_MONTHS[mo] + ' ' + y;
+}
+function dsNorm(t) { return String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+function dsDecode(s) { return decodeEntities(s).replace(/&#0?38;/g, '&'); }
+async function dsJinaHtml(url, timeoutMs) {
+    try {
+        var res = await safeFetch('https://r.jina.ai/' + url, {
+            headers: { 'X-Return-Format': 'html', 'User-Agent': UA, 'Accept': 'text/html,application/xhtml+xml,*/*;q=0.8' }
+        }, timeoutMs || 8000);
+        if (res && res.ok) {
+            var t = await res.text();
+            if (t && /<html|<title|<body/i.test(t)) return t;
+        }
+    } catch (_) {}
+    try { return await getText(url, { 'User-Agent': DESI_UA, 'Referer': MAIN + '/' }, 3500); } catch (_) { return ''; }
+}
+async function dsEpisodeAirDate(tmdbId, sNum, eNum) {
+    try {
+        var url = TMDB_PROXY_URL + '/tv/' + encodeURIComponent(tmdbId) + '/season/' + encodeURIComponent(sNum) + '/episode/' + encodeURIComponent(eNum) + '?language=en-US';
+        var j = await getJson(url, { 'Accept': 'application/json' }, 3000);
+        return (j && j.air_date) || '';
+    } catch (_) { return ''; }
+}
+async function dsFindSeriesSlug(title) {
+    var out = [];
+    try {
+        var html = await getText('https://yodesionline.org/?s=' + encodeURIComponent(title), { 'User-Agent': DESI_UA, 'Referer': 'https://yodesionline.org/' }, 3200);
+        if (!html) return out;
+        var re = /<a[^>]*href=["'](https:\/\/yodesionline\.org\/category\/([^"'\/]+)\/?)["'][^>]*>([\s\S]*?)<\/a>/gi, m, seen = {};
+        var nt = dsNorm(stripTitle(title));
+        while ((m = re.exec(html))) {
+            var slug = m[2], t = dsDecode(m[3].replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+            if (seen[slug]) continue; seen[slug] = true;
+            var st = dsNorm(t);
+            var sc = 0;
+            if (st === nt) sc += 100; else if (st.indexOf(nt) >= 0 || nt.indexOf(st) >= 0) sc += 60;
+            var tw = nt.split(' ').filter(function(w) { return w.length > 1; });
+            var hits = tw.filter(function(w) { return st.indexOf(w) >= 0; }).length;
+            sc += tw.length ? Math.round(40 * hits / tw.length) : 0;
+            if (hits / Math.max(1, tw.length) >= 0.6) out.push({ slug: slug, score: sc });
+        }
+        out.sort(function(a, b) { return b.score - a.score; });
+    } catch (_) {}
+    return out;
+}
+async function dsResolveIframe(iframeUrl, referer) {
+    var out = [], seen = {};
+    try {
+        var page = await safeFetch(iframeUrl, { headers: { 'User-Agent': DESI_UA, 'Referer': referer || MAIN + '/', 'Accept': 'text/html,*/*;q=0.8' } }, 3800).catch(function() { return null; });
+        if (!page || !page.ok) return out;
+        var html = await page.text();
+        if (!html) return out;
+        var s = html.replace(/\\\//g, '/');
+        var candidates = [];
+        var add = function(u) {
+            if (!u) return;
+            u = dsDecode(String(u).trim()).replace(/\\\//g, '/');
+            if (u.indexOf('//') === 0) u = 'https:' + u;
+            if (!/^https?:\/\//i.test(u)) return;
+            if (!/\.(m3u8|mp4)(\?|$)/i.test(u) && !/m3u8/i.test(u)) return;
+            if (seen[u]) return; seen[u] = true; candidates.push(u);
+        };
+        var m, re1 = /["'](?:src|file|url|link)["']\s*:\s*["']([^"']+)["']/gi;
+        while ((m = re1.exec(s))) { if (/\.(m3u8|mp4)(\?|$)|m3u8/i.test(m[1])) add(m[1]); }
+        var re2 = /https?:\/\/[^"'\s<>\\]+?\.(?:m3u8|mp4)(?:\?[^"'\s<>\\]*)?/gi;
+        while ((m = re2.exec(s))) add(m[0]);
+        if (!candidates.length) {
+            var nested = collectDirectFromText(html, iframeUrl, 'DesiSerials', '720p');
+            nested.forEach(function(n) { add(n.url); });
+        }
+        candidates.slice(0, 4).forEach(function(u) {
+            var isHls = /\.m3u8(\?|$)|m3u8/i.test(u) && !/\.mp4(\?|$)/i.test(u);
+            out.push({ url: u, name: /flow\.tvlogy/i.test(iframeUrl) ? 'Flow TVLogy' : 'Desi Player', quality: /1080/.test(html) ? '1080p' : (/720/.test(html) ? '720p' : 'Auto'), type: isHls ? 'm3u8' : 'mp4', headers: { 'User-Agent': DESI_UA, 'Referer': iframeUrl } });
         });
-    }
+    } catch (_) {}
     return out;
 }
 
-if (typeof globalThis !== 'undefined') globalThis.getStreams = getStreams;
+async function getStreams(tmdbId, mediaType, season, episode, extraArgs) {
+    var __T0 = Date.now();
+    try {
+        var callArgs = (typeof globalThis !== 'undefined' && globalThis.__CALL_ARGS__) || {};
+        extraArgs = Object.assign({}, callArgs, extraArgs || {});
+        if (!tmdbId) return [];
+        var isMovie = mediaType !== 'tv' && mediaType !== 'anime';
+        var sNum = Number(season) || 1, eNum = Number(episode) || 1;
+        var epTag = 'S' + String(sNum).padStart(2, '0') + 'E' + String(eNum).padStart(2, '0');
+        var meta = await resolveMetadata(tmdbId, mediaType, extraArgs);
+        if (!meta || !meta.title) return [];
 
-/* ===== Nuvio entry wrapper: dual contract + hard deadline (added) ===== */
+        var streams = [], seenStream = {};
+        function addStream(st, sourceLabel) {
+            if (!st || !st.url || seenStream[st.url]) return;
+            seenStream[st.url] = true;
+            var q = (st.quality && st.quality !== 'Auto') ? st.quality : (cleanQuality(st.name + ' ' + st.url) || '720p');
+            var type = st.type === 'mp4' || /\.mp4(\?|$)/i.test(st.url) ? 'mp4' : 'm3u8';
+            var title = isMovie
+                ? (meta.title + (meta.year ? ' (' + meta.year + ')' : '') + ' - DesiSerials [' + q + ']')
+                : (meta.title + ' ' + epTag + ' - DesiSerials [' + q + ']');
+            var obj = {
+                name: 'DesiSerials | ' + (st.name || sourceLabel || 'Player') + ' (' + q + ')',
+                title: title,
+                url: st.url,
+                quality: q,
+                type: type,
+                provider: 'desiserials',
+                language: 'hi',
+                headers: st.headers || { 'User-Agent': DESI_UA, 'Referer': MAIN + '/' },
+                subtitles: []
+            };
+            streams.push(obj);
+            __pushPartial(obj);
+        }
+
+        var dateLabel = '';
+        if (!isMovie) {
+            var airDate = await dsEpisodeAirDate(tmdbId, sNum, eNum);
+            dateLabel = dsDateLabel(airDate);
+        }
+        if (!dateLabel) {
+            // Movies / specials: fall back to latest episodes page matching title
+            console.log('[DesiSerials] No episode date available for ' + meta.title);
+            return [];
+        }
+
+        var slugs = await dsFindSeriesSlug(meta.title);
+        var candidates = [];
+        if (slugs.length && slugs[0].score >= 50) {
+            for (var si = 0; si < Math.min(slugs.length, 2); si++) {
+                candidates.push(MAIN + '/' + slugs[si].slug + '-episode-' + dateLabel.toLowerCase().replace(/\s+/g, '-') + '-watch-online/');
+            }
+        }
+        if (!candidates.length) return [];
+
+        var tvLinks = [];
+        for (var ci = 0; ci < candidates.length && !tvLinks.length; ci++) {
+            var pageHtml = await dsJinaHtml(candidates[ci], 5200);
+            if (!pageHtml) continue;
+            var tre = /https?:\/\/tvarticles\.org\/[a-z0-9]+\.php\?id=\d+/gi, tm;
+            var seenTv = {};
+            while ((tm = tre.exec(pageHtml))) {
+                var u = dsDecode(tm[0]);
+                if (seenTv[u]) continue; seenTv[u] = true;
+                tvLinks.push(u);
+            }
+        }
+        if (!tvLinks.length) {
+            console.log('[DesiSerials] Episode page not found for ' + meta.title + ' ' + epTag + ' (' + dateLabel + ')');
+            return [];
+        }
+
+        var remaining = Math.max(1500, Math.min(6500, 10200 - (Date.now() - __T0)));
+        var tasks = tvLinks.slice(0, 5).map(function(tvUrl) {
+            return (async function() {
+                var page = await safeFetch(tvUrl, { headers: { 'User-Agent': DESI_UA, 'Referer': MAIN + '/' } }, 3500).catch(function() { return null; });
+                if (!page || !page.ok) return;
+                var html = await page.text();
+                var iframes = [], ire = /<iframe[^>]*src=["']([^"']+)["']/gi, im, seenI = {};
+                while ((im = ire.exec(html))) {
+                    var iu = dsDecode(im[1]).trim();
+                    if (iu.indexOf('//') === 0) iu = 'https:' + iu;
+                    if (!/^https?:\/\//i.test(iu) || /youtube|googletagmanager|google\.com/i.test(iu) || seenI[iu]) continue;
+                    seenI[iu] = true; iframes.push(iu);
+                }
+                for (var ii = 0; ii < iframes.length && ii < 2; ii++) {
+                    var resolved = await Promise.race([
+                        dsResolveIframe(iframes[ii], tvUrl),
+                        new Promise(function(resolve) { setTimeout(function() { resolve([]); }, Math.min(4000, remaining)); })
+                    ]);
+                    (resolved || []).forEach(function(st) { addStream(st, 'DesiSerials'); });
+                }
+            })().catch(function() {});
+        });
+        await Promise.race([
+            Promise.allSettled(tasks),
+            new Promise(function(resolve) { setTimeout(resolve, remaining + 100); })
+        ]);
+        console.log('[DesiSerials] Discovered ' + streams.length + ' stream(s)');
+        return streams;
+    } catch (e) {
+        console.log('[DesiSerials] Error: ' + (e && e.message ? e.message : e));
+        return [];
+    }
+}
+
+var __PARTIAL = [];
 var __DEADLINE_MS = 20000;
-
+function __pushPartial(st) { if (st && st.url && __PARTIAL.indexOf(st) < 0) __PARTIAL.push(st); }
 function __normalizeCallArgs(a, b, c, d, e) {
     var callArgs = (typeof globalThis !== 'undefined' && globalThis.__CALL_ARGS__) || {};
     var info = {};
-    if (a && typeof a === 'object') {
-        Object.assign(info, callArgs, a);
-    } else {
+    if (a && typeof a === 'object') Object.assign(info, callArgs, a);
+    else {
         Object.assign(info, callArgs);
         if (a !== undefined && a !== null && a !== '') info.tmdbId = a;
         if (b) info.mediaType = b;
@@ -759,7 +866,6 @@ function __normalizeCallArgs(a, b, c, d, e) {
     }
     return info;
 }
-
 function __pickArg(obj, keys) {
     for (var i = 0; i < keys.length; i++) {
         var v = obj[keys[i]];
@@ -767,23 +873,23 @@ function __pickArg(obj, keys) {
     }
     return '';
 }
-
 function __withDeadline(promise, ms) {
     return new Promise(function(resolve) {
         var done = false;
-        var timer = setTimeout(function() {
-            if (!done) { done = true; resolve([]); }
-        }, ms);
+        var timer = setTimeout(function() { if (!done) { done = true; resolve(__PARTIAL.slice()); } }, ms);
         Promise.resolve(promise).then(function(v) {
-            if (!done) { done = true; clearTimeout(timer); resolve(v || []); }
+            if (!done) {
+                done = true; clearTimeout(timer);
+                var arr = Array.isArray(v) ? v.slice() : [];
+                __PARTIAL.forEach(function(x) { if (arr.indexOf(x) < 0) arr.push(x); });
+                resolve(arr);
+            }
         }, function() {
-            if (!done) { done = true; clearTimeout(timer); resolve([]); }
+            if (!done) { done = true; clearTimeout(timer); resolve(__PARTIAL.slice()); }
         });
     });
 }
-
 var __baseGetStreams = getStreams;
-
 getStreams = async function(mediaInfo, mediaType, season, episode, extraArgs) {
     var info = __normalizeCallArgs(mediaInfo, mediaType, season, episode, extraArgs);
     var tmdbId = String(__pickArg(info, ['tmdbId', 'tmdb_id', 'tmdbID', 'id']) || '').trim();
@@ -791,12 +897,10 @@ getStreams = async function(mediaInfo, mediaType, season, episode, extraArgs) {
     var type = String(__pickArg(info, ['mediaType', 'media_type', 'type']) || 'movie').toLowerCase();
     var sNum = Number(__pickArg(info, ['season', 'seasonNumber', 'season_number'])) || 1;
     var eNum = Number(__pickArg(info, ['episode', 'episodeNumber', 'episode_number'])) || 1;
+    __PARTIAL = [];
     try {
         return await __withDeadline(__baseGetStreams(tmdbId, type, sNum, eNum, info), __DEADLINE_MS);
-    } catch (_) {
-        return [];
-    }
+    } catch (_) { return __PARTIAL.slice(); }
 };
-
 if (typeof module !== 'undefined' && module.exports) module.exports = { getStreams: getStreams };
 if (typeof globalThis !== 'undefined') globalThis.getStreams = getStreams;

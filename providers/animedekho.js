@@ -31,7 +31,7 @@ async function request(url, opts, timeoutMs) {
 
 async function getText(url, headers, timeoutMs) {
     try {
-        var res = await safeFetch(url, { headers: Object.assign({ 'User-Agent': UA }, headers || {}) }, Math.min(Number(timeoutMs) || 3000, 8000));
+        var res = await safeFetch(url, { headers: Object.assign({ 'User-Agent': UA }, headers || {}) }, Math.min(Number(timeoutMs) || 8000, 8000));
         if (!res) return '';
         var txt = await res.text();
         return txt || '';
@@ -61,7 +61,7 @@ function rot13(s) {
 }
 
 function decodeEntities(s) {
-    return String(s || '').replace(/&amp;/g, '&').replace(/&#0?39;/g, "'").replace(/&#039;/g, "'").replace(/&quot;/g, '"').replace(/&#34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&#x2F;/g, '/').replace(/&#47;/g, '/');
+    return String(s || '').replace(/&amp;/g, '&').replace(/&#0?38;/g, '&').replace(/&#0?39;/g, "'").replace(/&#039;/g, "'").replace(/&quot;/g, '"').replace(/&#34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&#x2F;/g, '/').replace(/&#47;/g, '/');
 }
 
 function normalize(t) { return String(t || '').toLowerCase().replace(/[^a-z0-9\u0980-\u09ff]+/g, ' ').trim(); }
@@ -81,7 +81,7 @@ async function resolveMetadata(tmdbId, mediaType, extraArgs) {
     if ((!title || !year || !origLang) && tmdbId) {
         try {
             var type = mediaType === 'movie' ? 'movie' : 'tv';
-            var data = await getJson(TMDB_PROXY_URL + '/' + type + '/' + tmdbId + '?language=en-US&append_to_response=external_ids', { 'User-Agent': UA }, 8000);
+            var data = await getJson(TMDB_PROXY_URL + '/' + type + '/' + tmdbId + '?language=en-US&append_to_response=external_ids', { 'User-Agent': UA }, 4500);
             if (data) {
                 title = title || data.title || data.name || '';
                 origTitle = origTitle || data.original_title || data.original_name || '';
@@ -235,7 +235,7 @@ function hubB64(s) { return b64Decode(s); }
 async function followRedirects(url, referer) {
     var cur = url;
     for (var hop = 0; hop < 6; hop++) {
-        var res = await safeFetch(cur, { redirect: 'manual', headers: { 'User-Agent': UA, 'Referer': referer || '', 'Range': 'bytes=0-1023' } }, 8000).catch(function() { return null; });
+        var res = await safeFetch(cur, { redirect: 'manual', headers: { 'User-Agent': UA, 'Referer': referer || '', 'Range': 'bytes=0-1023' } }, 7000).catch(function() { return null; });
         if (!res) return '';
         var loc = res.headers && (res.headers.get('location') || res.headers.get('Location'));
         if (loc) {
@@ -415,7 +415,7 @@ async function extractAbyass(url, referer, name) {
             method: 'POST',
             headers: { 'User-Agent': UA, 'Content-Type': 'application/json', 'Origin': 'https://playhydrax.com', 'Referer': 'https://playhydrax.com/' },
             body: JSON.stringify({ text: m[1] })
-        }, 12000);
+        }, 8000);
         if (r) res = JSON.parse(await r.text());
     } catch (_) {}
     var sources = res && res.result && res.result.sources ? res.result.sources : (res && res.sources ? res.sources : []);
@@ -536,7 +536,6 @@ async function resolveEmbed(url, referer, name) {
 
 
 var MAIN = 'https://animedekho.tv';
-var TMDB_KEY = '1865f43a0549ca50d341dd9ab8b29f49';
 
 function adHeaders(extra) {
     return Object.assign({ 'User-Agent': UA, 'Cookie': 'toronites_server=vidstream' }, extra || {});
@@ -669,7 +668,7 @@ async function adExtractHost(url, referer) {
     try { host = new URL(url).hostname.toLowerCase(); } catch (_) {}
     var out = [];
     if (/gdmirrorbot|techinmind/i.test(host)) out = await adGdMirrorbot(url, referer);
-    else if (/\/aaa\/myth\/play\.php/i.test(url)) out = await adNeoCdn(url, referer);
+    else if (/\/aaa\/myth\/play2?\.php/i.test(url)) out = await adNeoCdn(url, referer);
     else if (/rubystm|streamruby/i.test(host)) {
         var ru = url.replace(/\/e\/?$/, '').replace(/\/$/, '');
         var rh = await getText(ru, { 'User-Agent': UA, 'X-Requested-With': 'XMLHttpRequest', 'Referer': referer }, 8000);
@@ -737,7 +736,7 @@ async function adAwsStream(url, referer) {
         method: 'POST',
         headers: { 'User-Agent': UA, 'X-Requested-With': 'XMLHttpRequest', 'Referer': url, 'Content-Type': 'application/x-www-form-urlencoded' },
         body: 'hash=' + encodeURIComponent(hash) + '&r=' + encodeURIComponent(referer || base + '/')
-    }, 10000).catch(function() { return null; });
+    }, 8000).catch(function() { return null; });
     if (res) {
         var txt = await res.text();
         var j = null; try { j = JSON.parse(txt); } catch (_) {}
@@ -777,7 +776,7 @@ async function adGdMirrorbot(url, referer) {
         var hres = await safeFetch(baseUrl + '/embedhelper.php', {
             method: 'POST', headers: adHeaders({ 'Referer': finalUrl, 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' }),
             body: 'sid=' + encodeURIComponent(sid)
-        }, 10000).catch(function() { return null; });
+        }, 8000).catch(function() { return null; });
         if (!hres) return out;
         var hj = null; try { hj = JSON.parse(await hres.text()); } catch (_) {}
         if (!hj || !hj.siteUrls || !hj.siteFriendlyNames || !hj.mresult) return out;
@@ -795,88 +794,276 @@ async function adGdMirrorbot(url, referer) {
     return out;
 }
 
-async function getStreams(tmdbId, mediaType, season, episode, extraArgs) {
+var DGT_UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+function dgtHeaders(extra) { return Object.assign({ 'User-Agent': DGT_UA, 'Accept': 'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8', 'Accept-Language': 'en-US,en;q=0.9' }, extra || {}); }
+function dgtNorm(t) { return String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+
+async function dgtSearch(query) {
+    var out = [], seen = {};
     try {
-        var isMovie = mediaType !== 'tv' && mediaType !== 'anime';
-        var sNum = Number(season) || 1, eNum = Number(episode) || 1;
-        var meta = await resolveMetadata(tmdbId, mediaType, extraArgs);
-        var queries = [meta.title, meta.origTitle].filter(Boolean);
-        var items = [];
-        for (var qi = 0; qi < queries.length && !items.length; qi++) {
-            items = await searchAd(stripTitle(queries[qi]));
-            if (!items.length) items = await searchAd(queries[qi]);
+        var url = MAIN + '/browse/?q=' + encodeURIComponent(query);
+        var html = await getText(url, dgtHeaders({ 'Referer': MAIN + '/' }), 3500);
+        if (!html) return out;
+        var re = /<a[^>]*class="[^"]*dgt-card[^"]*"[^>]*href="([^"]+)"[^>]*data-id="(\d+)"[^>]*>([\s\S]*?)<\/a>/gi;
+        var m;
+        while ((m = re.exec(html)) !== null) {
+            var href = decodeEntities(m[1]);
+            if (seen[href]) continue; seen[href] = true;
+            var block = m[3];
+            var tm = block.match(/<div[^>]*class="[^"]*dgt-card__title[^"]*"[^>]*>([\s\S]*?)<\/div>/i);
+            var mm = block.match(/<div[^>]*class="[^"]*dgt-card__meta[^"]*"[^>]*>([\s\S]*?)<\/div>/i);
+            var im = block.match(/<img[^>]+(?:data-src|src)="([^"]+)"/i);
+            var title = decodeEntities((tm ? tm[1] : '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+            var metaTxt = decodeEntities((mm ? mm[1] : '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+            var ym = metaTxt.match(/\b(19|20)\d{2}\b/);
+            var isSeries = /\/series\//i.test(href) || /series/i.test(metaTxt);
+            var isMovie = /\/movie\//i.test(href) || /\bmovie\b/i.test(metaTxt);
+            var poster = im ? decodeEntities(im[1]) : '';
+            if (poster.indexOf('data:image') === 0 || poster.indexOf('data:image') >= 0) {
+                var dm = block.match(/data-src="([^"]+)"/i); if (dm) poster = decodeEntities(dm[1]);
+            }
+            out.push({ id: m[2], url: href, title: title, year: ym ? ym[0] : '', type: isSeries ? 'tv' : (isMovie ? 'movie' : ''), poster: poster });
         }
-        if (!items.length) return [];
-        items.sort(function(a, b) { return scoreItem(b, meta, isMovie) - scoreItem(a, meta, isMovie); });
-        var streams = [], seen = {}, epTag = 'S' + String(sNum).padStart(2, '0') + 'E' + String(eNum).padStart(2, '0');
-        for (var ci = 0; ci < items.length && ci < 2 && !streams.length; ci++) {
-            var dhtml = await getText(items[ci].url, adHeaders({ 'Referer': MAIN + '/' }), 8000);
-            if (!dhtml) continue;
-            var title = decodeEntities((((dhtml.match(/<h1[^>]*class=["'][^"']*entry-title[^"']*["'][^>]*>([\s\S]*?)<\/h1>/i) || [])[1]) || '').replace(/<[^>]+>/g, '')).trim();
-            title = title.split('Watch Online ').pop().trim();
-            if (!title) title = meta.title;
-            var targetUrl = items[ci].url, mt = 1;
-            var lis = [], lre = /<ul[^>]*class=["'][^"']*seasons-lst[^"']*["'][^>]*>([\s\S]*?)<\/ul>/gi, lm;
-            while ((lm = lre.exec(dhtml))) {
-                var block = lm[1];
-                var chunks = block.split(/<li[^>]*>/i).slice(1);
-                chunks.forEach(function(ch) {
-                    var am = ch.match(/<a[^>]*href=["']([^"']+)["']/i);
-                    if (!am) return;
-                    var spanText = decodeEntities(((ch.match(/<h3[^>]*class=["'][^"']*title[^"']*["'][^>]*>[\s\S]*?<span[^>]*>([\s\S]*?)<\/span>/i) || [])[1] || '').replace(/<[^>]+>/g, '')).trim();
-                    var own = decodeEntities((ch.match(/<h3[^>]*class=["'][^"']*title[^"']*["'][^>]*>([\s\S]*?)<span/i) || [])[1] || ch.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
-                    var epm = spanText.match(/E(\d+)/i) || own.match(/E(\d+)/i);
-                    var sm = spanText.match(/S(\d+)/i);
-                    lis.push({ url: absUrl(decodeEntities(am[1]), items[ci].url), listName: own, season: sm ? parseInt(sm[1], 10) : null, episode: epm ? parseInt(epm[1], 10) : null });
-                });
-            }
-            // Fallback episode links if no seasons-lst structure
-            if (!lis.length) {
-                var ere = /<a[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, em;
-                while ((em = ere.exec(dhtml))) {
-                    var txt = decodeEntities(em[2].replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
-                    if (/Episode\s*\d+/i.test(txt) || /S\d+\s*[- ]?\s*E\d+/i.test(txt)) {
-                        var epn = (txt.match(/E(\d+)/i) || txt.match(/Episode\s*(\d+)/i) || [])[1];
-                        var snm = txt.match(/S(\d+)/i);
-                        var lu = absUrl(decodeEntities(em[1]), items[ci].url);
-                        if (lu && !lis.some(function(x) { return x.url === lu; })) lis.push({ url: lu, listName: txt, season: snm ? parseInt(snm[1], 10) : null, episode: epn ? parseInt(epn, 10) : null });
-                    }
-                }
-            }
-            if (!isMovie && lis.length) {
-                var chosen = lis.filter(function(x) { return x.episode === eNum && (x.season === null || x.season === sNum); });
-                if (!chosen.length) chosen = lis.filter(function(x) { return x.episode === eNum; });
-                if (!chosen.length && lis[sNum * 100 + eNum - 1]) chosen = [lis[sNum * 100 + eNum - 1]];
-                if (!chosen.length) chosen = [lis[Math.min(lis.length - 1, eNum - 1)]];
-                targetUrl = chosen[0].url; mt = 2;
-            }
-            var links = await adGetPlaylist(targetUrl, items[ci].url, mt);
-            links.forEach(function(l) {
-                if (!l.url || seen[l.url]) return; seen[l.url] = true;
-                var q = l.quality && l.quality !== 'Auto' ? l.quality : (cleanQuality(l.name + ' ' + l.url) || 'Auto');
-                streams.push({
-                    name: 'AnimeDekho | ' + (l.name || 'Stream') + ' (' + q + ')',
-                    title: isMovie ? title + ' (' + (meta.year || '') + ') - AnimeDekho [' + q + ']' : title + ' ' + epTag + ' - AnimeDekho [' + q + ']',
-                    url: l.url, quality: q, type: l.type || mediaTypeOf(l.url), provider: 'animedekho', language: 'hi',
-                    headers: l.headers || adHeaders({ 'Referer': targetUrl }), subtitles: l.subtitles
-                });
-            });
-        }
-        return streams;
+    } catch (_) {}
+    return out;
+}
+
+function dgtScore(item, meta, isMovie) {
+    var score = 0;
+    var it = dgtNorm(item.title);
+    var tt = dgtNorm(stripTitle(meta.title));
+    if (!tt) return 0;
+    if (it === tt) score += 100;
+    else if (it.indexOf(tt) >= 0 || tt.indexOf(it) >= 0) score += 70;
+    var tw = tt.split(' ').filter(function(w) { return w.length > 1; });
+    var hits = tw.filter(function(w) { return it.split(' ').indexOf(w) >= 0 || it.indexOf(w) >= 0; }).length;
+    if (tw.length) score += Math.round(50 * hits / tw.length);
+    if (hits / Math.max(1, tw.length) < 0.6 && it !== tt) return 0;
+    if (isMovie && item.type === 'tv') return 0;
+    if (!isMovie && item.type === 'movie') return 0;
+    if (meta.year && item.year) {
+        var d = Math.abs(parseInt(item.year, 10) - parseInt(meta.year, 10));
+        score += d === 0 ? 40 : (d === 1 ? 10 : -60);
+    }
+    return score;
+}
+
+async function dgtGetEpisodes(seriesId, sNum) {
+    try {
+        var url = MAIN + '/wp-json/dgt/v1/episodes?series=' + encodeURIComponent(seriesId) + '&season=' + encodeURIComponent(sNum);
+        var data = await getJson(url, dgtHeaders({ 'Referer': MAIN + '/', 'Accept': 'application/json' }), 3500);
+        var list = data && (data.episodes || data.items || data.data);
+        return Array.isArray(list) ? list : [];
     } catch (_) { return []; }
 }
 
-if (typeof globalThis !== 'undefined') globalThis.getStreams = getStreams;
+async function dgtWatchSources(postId, epId, pageUrl, tag) {
+    var cookies = '';
+    async function callWatch() {
+        var res = await safeFetch(MAIN + '/wp-json/dgt/v1/watch', {
+            method: 'POST',
+            headers: dgtHeaders({ 'Content-Type': 'application/json', 'Referer': pageUrl, 'Origin': MAIN, 'Cookie': cookies }),
+            body: JSON.stringify({ post_id: Number(postId), episode_id: Number(epId) || 0 })
+        }, 4000).catch(function() { return null; });
+        if (!res || !res.ok) return null;
+        try { return await res.json(); } catch (_) { return null; }
+    }
+    try {
+        var data = await callWatch();
+        if (!data) return [];
+        if (data.gated && data.gate) {
+            // Verify via the site's own gate shortlink (sets dgt_verified cookie) without loading any ad network
+            var gateRes = await safeFetch(data.gate, { headers: dgtHeaders({ 'Referer': pageUrl }) }, 3000).catch(function() { return null; });
+            if (gateRes && gateRes.ok) {
+                var gh = '';
+                try { gh = await gateRes.text(); } catch (_) {}
+                var sm = gh.match(/name=["']shortlink["'][^>]*value=["']([^"']+)["']/i);
+                if (sm) {
+                    var shortUrl = decodeEntities(sm[1]);
+                    for (var va = 0; va < 4 && !cookies; va++) {
+                        if (va > 0) await new Promise(function(r) { setTimeout(r, 1100); });
+                        var vr = await safeFetch(shortUrl, { headers: dgtHeaders({ 'Referer': data.gate, 'Accept': 'text/html,application/xhtml+xml,*/*;q=0.8' }), redirect: 'manual' }, 3000).catch(function() { return null; });
+                        if (vr) {
+                            var sc = (vr.headers && (vr.headers.get('set-cookie') || vr.headers.get('Set-Cookie'))) || '';
+                            var cm = sc.match(/dgt_verified=[^;,\s]+/i);
+                            if (cm) cookies = cm[0];
+                            try { if (vr.body && vr.body.cancel) vr.body.cancel(); } catch (_) {}
+                        }
+                    }
+                }
+            }
+            if (cookies) data = await callWatch();
+        }
+        if (!data || data.gated || !Array.isArray(data.sources)) {
+            console.log('[AnimeDekho] ' + tag + ' watch not available yet (gated=' + !!(data && data.gated) + ')');
+            return [];
+        }
+        return data.sources;
+    } catch (_) { return []; }
+}
 
-/* ===== Nuvio entry wrapper: dual contract + hard deadline (added) ===== */
+async function dgtResolveEmbed(embedUrl, pageReferer) {
+    if (!embedUrl || !/^https?:\/\//i.test(embedUrl)) return [];
+    try {
+        // Direct supported hosts
+        if (/ravok\.buzz|awstream\.net|as-cdn2|blakiteapi\.xyz|rubystm\.com|streamruby\.|abyssplayer\.com/i.test(embedUrl)) {
+            return await adExtractHost(embedUrl, pageReferer);
+        }
+        if (/\/aaa\/myth\/play2?\.php/i.test(embedUrl)) return await adNeoCdn(embedUrl, pageReferer);
+        var html = await getText(embedUrl, dgtHeaders({ 'Referer': pageReferer }), 3500);
+        if (!html) return [];
+        // If page already embeds source config / direct urls (NeoCDN etc.)
+        if (/\/aaa\/myth\/play2?\.php/i.test(embedUrl) || /const\s+worker\s*=/i.test(html)) {
+            var neo = await adNeoCdn(embedUrl, pageReferer);
+            if (neo.length) return neo;
+        }
+        var ifr = '';
+        var ire = /<iframe[^>]*src=["']([^"']+)["']/gi, im;
+        while ((im = ire.exec(html))) {
+            var src = decodeEntities(im[1]).trim();
+            if (!src || /youtube\.com|youtube-nocookie|googletagmanager|google\.com|animedekho\.tv\/wp-|animedekho\.app\/aaa\/down\/v\//i.test(src)) continue;
+            ifr = absUrl(src, embedUrl);
+            break;
+        }
+        if (!ifr) {
+            var dir = directUrlsFromText(html);
+            if (dir.length) return dir.map(function(u) { return makeStream(u, embedUrl, 'Direct', cleanQuality(u) || 'Auto'); });
+            return [];
+        }
+        if (/\/aaa\/myth\/play2?\.php/i.test(ifr)) {
+            var neo2 = await adNeoCdn(ifr, embedUrl);
+            if (neo2.length) return neo2;
+        }
+        if (/\/aaa\/ad\/goblin/i.test(ifr)) {
+            var gh = await getText(ifr, dgtHeaders({ 'Referer': embedUrl }), 3000);
+            if (gh) {
+                var gd = directUrlsFromText(gh).concat(directUrlsFromText(unpackAll(gh).join('\n')));
+                if (gd.length) return gd.map(function(u) { return makeStream(u, ifr, 'OPlayer', cleanQuality(gh) || 'Auto'); });
+                var gi = gh.match(/<iframe[^>]*src=["']([^"']+)["']/i);
+                if (gi) ifr = absUrl(decodeEntities(gi[1]), ifr);
+            }
+        }
+        var res = await adExtractHost(ifr, embedUrl);
+        if (!res.length) res = await genericExtract(ifr, embedUrl, 'AnimeDekho');
+        return res;
+    } catch (_) { return []; }
+}
+
+async function getStreams(tmdbId, mediaType, season, episode, extraArgs) {
+    var __T0 = Date.now();
+    try {
+        var callArgs = (typeof globalThis !== 'undefined' && globalThis.__CALL_ARGS__) || {};
+        extraArgs = Object.assign({}, callArgs, extraArgs || {});
+        if (!tmdbId) return [];
+        var isMovie = mediaType !== 'tv' && mediaType !== 'anime';
+        var sNum = Number(season) || 1, eNum = Number(episode) || 1;
+        var epTag = 'S' + String(sNum).padStart(2, '0') + 'E' + String(eNum).padStart(2, '0');
+
+        var meta = await resolveMetadata(tmdbId, mediaType, extraArgs);
+        if (!meta || !meta.title) return [];
+
+        var queries = [meta.title, meta.origTitle].filter(Boolean);
+        var items = [];
+        for (var qi = 0; qi < queries.length && !items.length; qi++) {
+            items = await dgtSearch(stripTitle(queries[qi]));
+            if (!items.length) items = await dgtSearch(queries[qi]);
+        }
+        if (!items.length) return [];
+
+        var scored = [];
+        items.forEach(function(it) {
+            var sc = dgtScore(it, meta, isMovie);
+            if (sc > 0) scored.push({ item: it, score: sc });
+        });
+        scored.sort(function(a, b) { return b.score - a.score; });
+        if (!scored.length) return [];
+
+        var streams = [], seenStream = {};
+        function addFinal(st, src) {
+            if (!st || !st.url || seenStream[st.url]) return;
+            seenStream[st.url] = true;
+            var q = (st.quality && st.quality !== 'Auto') ? st.quality : (src.language && /p$|4k|2160/i.test(src.language) ? src.language : (cleanQuality(src.language + ' ' + src.quality) || 'Auto'));
+            var type = st.type === 'mp4' || /\.mp4(\?|$)/i.test(st.url) ? 'mp4' : 'm3u8';
+            var finalTitle = isMovie
+                ? (meta.title + (meta.year ? ' (' + meta.year + ')' : '') + ' - AnimeDekho [' + q + ']')
+                : (meta.title + ' ' + epTag + ' - AnimeDekho [' + q + ']');
+            var obj = {
+                name: 'AnimeDekho | ' + (src.server || st.name || 'Stream') + ' (' + q + ')',
+                title: finalTitle,
+                url: st.url,
+                quality: q,
+                type: type,
+                provider: 'animedekho',
+                language: 'hi',
+                headers: st.headers || dgtHeaders({ 'Referer': pageUrl }),
+                subtitles: st.subtitles || []
+            };
+            streams.push(obj);
+            __pushPartial(obj);
+        }
+
+        for (var ci = 0; ci < scored.length && ci < 2 && !streams.length; ci++) {
+            var cand = scored[ci].item;
+            var pageUrl = cand.url;
+            var epId = 0;
+            if (!isMovie) {
+                var eps = await dgtGetEpisodes(cand.id, sNum);
+                var epObj = null;
+                for (var ei = 0; ei < eps.length; ei++) {
+                    if (Number(eps[ei].episode) === eNum) { epObj = eps[ei]; break; }
+                }
+                if (!epObj) continue;
+                epId = epObj.id;
+                if (epObj.url) pageUrl = epObj.url;
+            }
+            var sources = await dgtWatchSources(cand.id, epId, pageUrl, isMovie ? 'movie' : ('S' + sNum + 'E' + eNum));
+            if (!sources.length) continue;
+
+            var embeds = [], seenEmb = {};
+            sources.forEach(function(src) {
+                var u = src && (src.embed || src.download);
+                if (!u || !/^https?:\/\//i.test(u)) return;
+                var key = src.embed || u;
+                if (seenEmb[key]) return;
+                seenEmb[key] = true;
+                embeds.push({ src: src, url: src.embed || src.download, rank: (typeof src.rank_embed === 'number' && src.rank_embed >= 0) ? src.rank_embed : 50 });
+            });
+            if (!embeds.length) continue;
+            embeds.sort(function(a, b) { return a.rank - b.rank; });
+            var chosen = embeds.slice(0, 9);
+
+            var budget = Math.max(1200, Math.min(6500, 10200 - (Date.now() - __T0)));
+            var tasks = chosen.map(function(entry) {
+                return (async function() {
+                    var res = await Promise.race([
+                        dgtResolveEmbed(entry.url, pageUrl),
+                        new Promise(function(resolve) { setTimeout(function() { resolve([]); }, budget); })
+                    ]);
+                    (res || []).forEach(function(st) { addFinal(st, entry.src); });
+                })().catch(function() {});
+            });
+            await Promise.race([
+                Promise.allSettled(tasks),
+                new Promise(function(resolve) { setTimeout(resolve, budget + 50); })
+            ]);
+            if (streams.length) break;
+        }
+        console.log('[AnimeDekho] Discovered ' + streams.length + ' stream(s)');
+        return streams;
+    } catch (e) {
+        console.log('[AnimeDekho] Error: ' + (e && e.message ? e.message : e));
+        return [];
+    }
+}
+
+var __PARTIAL = [];
 var __DEADLINE_MS = 20000;
-
+function __pushPartial(st) { if (st && st.url && __PARTIAL.indexOf(st) < 0) __PARTIAL.push(st); }
 function __normalizeCallArgs(a, b, c, d, e) {
     var callArgs = (typeof globalThis !== 'undefined' && globalThis.__CALL_ARGS__) || {};
     var info = {};
-    if (a && typeof a === 'object') {
-        Object.assign(info, callArgs, a);
-    } else {
+    if (a && typeof a === 'object') Object.assign(info, callArgs, a);
+    else {
         Object.assign(info, callArgs);
         if (a !== undefined && a !== null && a !== '') info.tmdbId = a;
         if (b) info.mediaType = b;
@@ -886,7 +1073,6 @@ function __normalizeCallArgs(a, b, c, d, e) {
     }
     return info;
 }
-
 function __pickArg(obj, keys) {
     for (var i = 0; i < keys.length; i++) {
         var v = obj[keys[i]];
@@ -894,23 +1080,23 @@ function __pickArg(obj, keys) {
     }
     return '';
 }
-
 function __withDeadline(promise, ms) {
     return new Promise(function(resolve) {
         var done = false;
-        var timer = setTimeout(function() {
-            if (!done) { done = true; resolve([]); }
-        }, ms);
+        var timer = setTimeout(function() { if (!done) { done = true; resolve(__PARTIAL.slice()); } }, ms);
         Promise.resolve(promise).then(function(v) {
-            if (!done) { done = true; clearTimeout(timer); resolve(v || []); }
+            if (!done) {
+                done = true; clearTimeout(timer);
+                var arr = Array.isArray(v) ? v.slice() : [];
+                __PARTIAL.forEach(function(x) { if (arr.indexOf(x) < 0) arr.push(x); });
+                resolve(arr);
+            }
         }, function() {
-            if (!done) { done = true; clearTimeout(timer); resolve([]); }
+            if (!done) { done = true; clearTimeout(timer); resolve(__PARTIAL.slice()); }
         });
     });
 }
-
 var __baseGetStreams = getStreams;
-
 getStreams = async function(mediaInfo, mediaType, season, episode, extraArgs) {
     var info = __normalizeCallArgs(mediaInfo, mediaType, season, episode, extraArgs);
     var tmdbId = String(__pickArg(info, ['tmdbId', 'tmdb_id', 'tmdbID', 'id']) || '').trim();
@@ -918,12 +1104,10 @@ getStreams = async function(mediaInfo, mediaType, season, episode, extraArgs) {
     var type = String(__pickArg(info, ['mediaType', 'media_type', 'type']) || 'movie').toLowerCase();
     var sNum = Number(__pickArg(info, ['season', 'seasonNumber', 'season_number'])) || 1;
     var eNum = Number(__pickArg(info, ['episode', 'episodeNumber', 'episode_number'])) || 1;
+    __PARTIAL = [];
     try {
         return await __withDeadline(__baseGetStreams(tmdbId, type, sNum, eNum, info), __DEADLINE_MS);
-    } catch (_) {
-        return [];
-    }
+    } catch (_) { return __PARTIAL.slice(); }
 };
-
 if (typeof module !== 'undefined' && module.exports) module.exports = { getStreams: getStreams };
 if (typeof globalThis !== 'undefined') globalThis.getStreams = getStreams;

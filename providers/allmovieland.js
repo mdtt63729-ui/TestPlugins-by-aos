@@ -20,7 +20,7 @@ var API_UA = 'okhttp/4.12.0';
 var HEADERS = { 'User-Agent': API_UA, 'Accept': 'application/json' };
 
 function safeFetch(url, options, timeoutMs) {
-    timeoutMs = timeoutMs || 3200;
+    timeoutMs = timeoutMs || 7000;
     var timer;
     var timeoutPromise = new Promise(function(_, reject) {
         timer = setTimeout(function() { reject(new Error('timeout')); }, timeoutMs);
@@ -41,7 +41,7 @@ function safeFetch(url, options, timeoutMs) {
 
 async function getText(url, options, timeoutMs) {
     try {
-        var res = await safeFetch(url, options, timeoutMs || 3800);
+        var res = await safeFetch(url, options, timeoutMs || 8000);
         if (!res) return '';
         if (!res.ok) return '';
         return await res.text();
@@ -182,14 +182,174 @@ async function searchCandidates(title) {
 
     for (var i = 0; i < queries.length; i++) {
         var url = BASE_URL + '/api/v1/new-search/movies?title=' + encodeURIComponent(queries[i].trim()) + '&limit=40';
-        var data = await getJson(url, { headers: HEADERS }, 8000);
+        var data = await getJson(url, { headers: HEADERS }, 4200);
         var arr = data && Array.isArray(data.results) ? data.results : [];
         if (arr.length) return arr;
     }
     return [];
 }
 
+
+function amlExtractHdvb(body) {
+    if (!body) return null;
+    var m = body.match(/new\s+HDVBPlayer\s*\(\s*(\{[\s\S]*?\})\s*\)\s*;/);
+    if (!m) return null;
+    var txt = m[1];
+    try { return JSON.parse(txt); } catch (_) {}
+    // fallback: pull the needed fields
+    var get = function(k) {
+        var mm = txt.match(new RegExp('"' + k + '"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"'));
+        if (!mm) return '';
+        try { return JSON.parse('"' + mm[1] + '"'); } catch (_) { return mm[1].replace(/\\\\\\//g, '/'); }
+    };
+    var obj = { file: get('file'), key: get('key') };
+    return obj.file ? obj : null;
+}
+
+async function amlHdvbPost(origin, file, key, referer, timeoutMs) {
+    var url = file;
+    if (/^~|^#/.test(file)) url = origin + '/playlist/' + file.slice(1) + '.txt';
+    else if (file.indexOf('//') === 0) url = 'https:' + file;
+    else if (file.indexOf('/') === 0) url = origin + file;
+    var res = await safeFetch(url, {
+        method: 'POST',
+        headers: {
+            'User-Agent': UA,
+            'Referer': referer,
+            'Origin': origin,
+            'Content-type': 'application/x-www-form-urlencoded',
+            'X-CSRF-TOKEN': key || ''
+        }
+    }, timeoutMs || 8000).catch(function() { return null; });
+    if (!res || !res.ok) return '';
+    var t = '';
+    try { t = await res.text(); } catch (_) {}
+    return String(t || '').trim();
+}
+
+function amlCollectPlaylistEntries(node, out, ctx, depth) {
+    if (!node || depth > 5) return;
+    if (Array.isArray(node)) {
+        for (var i = 0; i < node.length; i++) amlCollectPlaylistEntries(node[i], out, ctx, depth + 1);
+        return;
+    }
+    if (typeof node !== 'object') return;
+    var next = {
+        season: ctx.season,
+        episode: ctx.episode,
+        seasonTitle: ctx.seasonTitle,
+        episodeTitle: ctx.episodeTitle
+    };
+    if (node.episode !== undefined && node.episode !== null && String(node.episode).trim() !== '') next.episode = parseInt(node.episode, 10) || ctx.episode;
+    if (node.season !== undefined && node.season !== null && String(node.season).trim() !== '') next.season = parseInt(node.season, 10) || ctx.season;
+    var ttl = String(node.title || node.name || '');
+    if (/^season\s*\d+/i.test(ttl)) next.season = parseInt((ttl.match(/\d+/) || [])[0], 10) || ctx.season;
+    if (node.file && typeof node.file === 'string') {
+        out.push({
+            file: node.file,
+            title: ttl,
+            translator: String(node.translator || ''),
+            season: ctx.season,
+            episode: ctx.episode,
+            folderTitle: ctx.episodeTitle || ctx.seasonTitle || ''
+        });
+    }
+    if (node.folder || node.folders || node.children) {
+        var kids = node.folder || node.folders || node.children;
+        var childCtx = Object.assign({}, next, {
+            seasonTitle: next.season !== ctx.season ? ttl : ctx.seasonTitle,
+            episodeTitle: (next.episode !== ctx.episode && next.episode !== undefined) ? ttl : ctx.episodeTitle
+        });
+        if (Array.isArray(kids)) {
+            for (var k = 0; k < kids.length; k++) {
+                var kid = kids[k];
+                if (kid && typeof kid === 'object' && (kid.episode !== undefined || kid.title || kid.file)) {
+                    amlCollectPlaylistEntries(kid, out, childCtx, depth + 1);
+                } else {
+                    amlCollectPlaylistEntries(kid, out, next, depth + 1);
+                }
+            }
+        }
+    }
+}
+
+function amlLabelForEntry(entry, idx) {
+    var t = String(entry.title || '').trim();
+    if (t && !/^\d+$/.test(t) && !/^\d+\s*episode/i.test(t)) {
+        if (/hindi/i.test(t)) return 'Hindi';
+        if (/english/i.test(t)) return 'English';
+        if (/tamil/i.test(t)) return 'Tamil';
+        if (/telugu/i.test(t)) return 'Telugu';
+        if (/russian/i.test(t)) return 'Russian';
+        return t.slice(0, 24);
+    }
+    var tr = String(entry.translator || '').trim();
+    if (tr === '5') return 'Hindi';
+    if (tr === '1') return 'English';
+    return 'Server ' + (idx + 1);
+}
+
+async function amlResolveHdvbPlayer(iframeUrl, pageReferer, isMovie, sNum, eNum, meta, addStream, deadlineAt) {
+    var page = await getText(iframeUrl, { headers: { 'User-Agent': UA, 'Referer': pageReferer, 'Accept': 'text/html,*/*' } }, 3500);
+    if (!page) return;
+    var opts = amlExtractHdvb(page);
+    if (!opts || !opts.file) {
+        // page may already expose direct m3u8
+        var dm = page.match(/https?:\/\/[^"'\s<>\\]+\.m3u8[^"'\s<>\\]*/i);
+        if (dm && isMovie) addStream('AllMovieLand', 'm3u8', 'Auto', dm[0], 'ENG');
+        return;
+    }
+    var origin = '';
+    try { origin = new URL(iframeUrl).origin; } catch (_) {}
+    var key = opts.key || '';
+    var raw = await amlHdvbPost(origin, opts.file, key, iframeUrl, 3800);
+    if (!raw) return;
+
+    // Direct URL returned for movies / single-file players
+    if (/^https?:\/\//i.test(raw) && !/\s/.test(raw)) {
+        if (isMovie) addStream('AllMovieLand', 'm3u8', 'Auto', raw.split('\n')[0].trim(), 'ENG');
+        return;
+    }
+    var playlist = null;
+    if (/^[\{\[]/.test(raw)) {
+        try { playlist = JSON.parse(raw); } catch (_) {}
+    }
+    if (playlist) {
+        var entries = [];
+        amlCollectPlaylistEntries(playlist, entries, { season: 0, episode: 0 }, 0);
+        var picked = entries;
+        if (!isMovie) {
+            var epMatch = entries.filter(function(en) { return en.episode === eNum && (!en.season || en.season === sNum); });
+            if (!epMatch.length) epMatch = entries.filter(function(en) { return en.episode === eNum; });
+            if (!epMatch.length && entries.length && !entries.some(function(en) { return en.episode; })) epMatch = entries;
+            picked = epMatch;
+        }
+        picked = picked.slice(0, 6);
+        var epTasks = picked.map(function(entry, idx) {
+            return (async function() {
+                if (Date.now() > deadlineAt) return;
+                var resp = await amlHdvbPost(origin, entry.file, key, iframeUrl, 3000);
+                if (!resp) return;
+                var url = '';
+                if (/^https?:\/\//i.test(resp)) url = resp.split(/\s+/)[0].trim();
+                else {
+                    var mm = resp.match(/https?:\/\/[^"'\s<>\\]+(?:\.m3u8|\.mp4)[^"'\s<>\\]*/i);
+                    if (mm) url = mm[0];
+                }
+                if (!url) return;
+                var label = amlLabelForEntry(entry, idx);
+                addStream(label, /\.mp4(\?|$)/i.test(url) ? 'mp4' : 'm3u8', 'Auto', url, label === 'Hindi' ? 'HIN' : (label === 'English' ? 'ENG' : 'MULTI'));
+            })().catch(function() {});
+        });
+        await Promise.race([Promise.all(epTasks), new Promise(function(r) { setTimeout(r, Math.max(300, Math.min(3500, deadlineAt - Date.now()))); })]);
+    } else if (isMovie) {
+        var mm2 = raw.match(/https?:\/\/[^"'\s<>\\]+(?:\.m3u8|\.mp4)[^"'\s<>\\]*/i);
+        if (mm2) addStream('AllMovieLand', 'm3u8', 'Auto', mm2[0], 'ENG');
+    }
+}
+
 async function getStreams(tmdbId, mediaType, season, episode, extraArgs) {
+    var __T0 = Date.now();
     try {
         var isMovie = mediaType !== 'tv' && mediaType !== 'anime';
         var sNum = Number(season) || 1;
@@ -203,74 +363,94 @@ async function getStreams(tmdbId, mediaType, season, episode, extraArgs) {
         }
         if (!candidates.length) return [];
 
-        candidates.sort(function(a, b) { return scoreCandidate(b, meta, isMovie) - scoreCandidate(a, meta, isMovie); });
-        var best = candidates[0];
+        var scored = candidates.map(function(c) { return { c: c, score: scoreCandidate(c, meta, isMovie) }; });
+        scored.sort(function(a, b) { return b.score - a.score; });
+        var best = scored[0].c;
+        if (scored[0].score < 75) return [];
+        // Guard against unrelated fuzzy match (e.g. "Breaking" instead of "Breaking Bad")
+        var targetNorm = normalize(stripTitle(meta.title));
+        var candNorm = normalize(best.title_en || best.title_ru || best.title || '');
+        if (targetNorm && candNorm) {
+            var tw = targetNorm.split(' ').filter(function(w) { return w.length > 1; });
+            var hits = tw.filter(function(w) { return candNorm.indexOf(w) >= 0; }).length;
+            if (tw.length && hits / tw.length < 0.6) return [];
+        }
         var mediaId = best.kinopoisk_id || best.id;
         if (!mediaId) return [];
 
-        var detail = await getJson(BASE_URL + '/api/v1/movies/' + mediaId, { headers: HEADERS }, 8000);
+        var detail = await getJson(BASE_URL + '/api/v1/movies/' + mediaId, { headers: HEADERS }, 4200);
         var res = detail && detail.result;
         if (!res) return [];
         var players = Array.isArray(res.player) ? res.player : [];
         if (!players.length) return [];
 
-        var streams = [];
-        var seen = {};
-        var audio = parseAudio((meta.title || '') + ' ' + (meta.originalTitle || ''), meta.originalLanguage);
-        var tasks = players.map(async function(p) {
-            if (!p || !p.url || !/^https?:\/\//i.test(p.url)) return null;
-            var url = p.url;
-            var isHls = String(p.source || '').toLowerCase() === 'm3u8' || /\.m3u8(\?|$)/i.test(url) || /\/getm3u8\//i.test(url);
-            if (!isHls) return null;
-            var headers = {
-                'User-Agent': UA,
-                'Referer': REFERER_URL,
-                'Origin': REFERER_URL.replace(/\/$/, '')
-            };
-            var rawQuality = qualityLabel(p.quality);
-            if (rawQuality === 'Auto' || rawQuality === '720p') {
-                var probed = await probeMasterQuality(url, headers);
-                if (probed) rawQuality = probed;
-            }
-            var translator = String(p.translator || '').trim() || ('Server ' + (Number(p.server) || 1));
-            var badge = parseAudio(translator, '').badge || audio.badge;
-            var key = url + '|' + rawQuality;
-            if (seen[key]) return null;
-            seen[key] = true;
-            var epTag = 'S' + String(sNum).padStart(2, '0') + 'E' + String(eNum).padStart(2, '0');
-            var titleLine = isMovie
-                ? meta.title + ' (' + (meta.year || '2024') + ')' + ' ' + badge + ' - AllMovieLand ' + translator + ' [' + rawQuality + ']'
-                : meta.title + ' ' + epTag + ' ' + badge + ' - AllMovieLand ' + translator + ' [' + rawQuality + ']';
-            return {
-                name: 'AllMovieLand | ' + translator + ' • ' + badge + ' (' + rawQuality + ')',
-                title: titleLine,
+        var streams = [], seen = {};
+        var finalTitle = isMovie
+            ? meta.title + ' (' + (meta.year || '2024') + ')'
+            : meta.title + ' S' + String(sNum).padStart(2, '0') + 'E' + String(eNum).padStart(2, '0');
+        var addStream = function(label, type, quality, url, langTag) {
+            if (!url || seen[url] || !/^https?:\/\//i.test(url)) return;
+            seen[url] = true;
+            var q = quality && quality !== 'Auto' ? quality : (qualityLabel('') || 'Auto');
+            var tag = langTag || 'ENG';
+            var headers = { 'User-Agent': UA, 'Referer': REFERER_URL, 'Origin': REFERER_URL.replace(/\/$/, '') };
+            var obj = {
+                name: 'AllMovieLand | ' + label + ' [' + tag + '] (' + q + ')',
+                title: finalTitle + ' [' + tag + '] - AllMovieLand ' + label + ' [' + q + ']',
                 url: url,
-                quality: rawQuality,
-                type: 'm3u8',
+                quality: q,
+                type: type || 'm3u8',
                 provider: 'allmovieland',
-                language: audio.tag.toLowerCase(),
-                headers: headers
+                language: tag.toLowerCase(),
+                headers: headers,
+                subtitles: []
             };
+            streams.push(obj);
+            __pushPartial(obj);
+        };
+
+        var deadlineAt = __T0 + 10200;
+        var tasks = players.slice(0, 5).map(function(p) {
+            return (async function() {
+                if (!p || !p.url || !/^https?:\/\//i.test(p.url)) return;
+                var url = p.url;
+                var label = String(p.translator || '').trim() || ('Player ' + (Number(p.server) || 1));
+                var src = String(p.source || '').toLowerCase();
+                var isHls = src === 'm3u8' || /\.m3u8(\?|$)/i.test(url) || /\/getm3u8\//i.test(url);
+                if (isHls) {
+                    var rawQuality = qualityLabel(p.quality);
+                    if ((rawQuality === 'Auto' || rawQuality === '720p') && Date.now() < deadlineAt - 1500) {
+                        var probed = await probeMasterQuality(url, { 'User-Agent': UA, 'Referer': REFERER_URL });
+                        if (probed) rawQuality = probed;
+                    }
+                    addStream(label, 'm3u8', rawQuality, url, parseAudio(label, '').tag);
+                    return;
+                }
+                if (src === 'iframe' || /\/play\//i.test(url) || /player/i.test(url)) {
+                    await amlResolveHdvbPlayer(url, REFERER_URL, isMovie, sNum, eNum, meta, function(lbl, type, q, u, tag) {
+                        addStream(label + ' ' + lbl, type, q, u, tag);
+                    }, deadlineAt);
+                }
+            })().catch(function() {});
         });
-        var settled = await Promise.all(tasks);
-        for (var i = 0; i < settled.length; i++) {
-            if (settled[i]) streams.push(settled[i]);
-        }
+        await Promise.race([
+            Promise.all(tasks),
+            new Promise(function(resolve) { setTimeout(resolve, Math.max(400, deadlineAt - Date.now())); })
+        ]);
         return streams;
     } catch (_) {
         return [];
     }
 }
 
-/* ===== Nuvio entry wrapper: dual contract + hard deadline (added) ===== */
+var __PARTIAL = [];
 var __DEADLINE_MS = 20000;
-
+function __pushPartial(st) { if (st && st.url && __PARTIAL.indexOf(st) < 0) __PARTIAL.push(st); }
 function __normalizeCallArgs(a, b, c, d, e) {
     var callArgs = (typeof globalThis !== 'undefined' && globalThis.__CALL_ARGS__) || {};
     var info = {};
-    if (a && typeof a === 'object') {
-        Object.assign(info, callArgs, a);
-    } else {
+    if (a && typeof a === 'object') Object.assign(info, callArgs, a);
+    else {
         Object.assign(info, callArgs);
         if (a !== undefined && a !== null && a !== '') info.tmdbId = a;
         if (b) info.mediaType = b;
@@ -280,7 +460,6 @@ function __normalizeCallArgs(a, b, c, d, e) {
     }
     return info;
 }
-
 function __pickArg(obj, keys) {
     for (var i = 0; i < keys.length; i++) {
         var v = obj[keys[i]];
@@ -288,23 +467,23 @@ function __pickArg(obj, keys) {
     }
     return '';
 }
-
 function __withDeadline(promise, ms) {
     return new Promise(function(resolve) {
         var done = false;
-        var timer = setTimeout(function() {
-            if (!done) { done = true; resolve([]); }
-        }, ms);
+        var timer = setTimeout(function() { if (!done) { done = true; resolve(__PARTIAL.slice()); } }, ms);
         Promise.resolve(promise).then(function(v) {
-            if (!done) { done = true; clearTimeout(timer); resolve(v || []); }
+            if (!done) {
+                done = true; clearTimeout(timer);
+                var arr = Array.isArray(v) ? v.slice() : [];
+                __PARTIAL.forEach(function(x) { if (arr.indexOf(x) < 0) arr.push(x); });
+                resolve(arr);
+            }
         }, function() {
-            if (!done) { done = true; clearTimeout(timer); resolve([]); }
+            if (!done) { done = true; clearTimeout(timer); resolve(__PARTIAL.slice()); }
         });
     });
 }
-
 var __baseGetStreams = getStreams;
-
 getStreams = async function(mediaInfo, mediaType, season, episode, extraArgs) {
     var info = __normalizeCallArgs(mediaInfo, mediaType, season, episode, extraArgs);
     var tmdbId = String(__pickArg(info, ['tmdbId', 'tmdb_id', 'tmdbID', 'id']) || '').trim();
@@ -312,12 +491,10 @@ getStreams = async function(mediaInfo, mediaType, season, episode, extraArgs) {
     var type = String(__pickArg(info, ['mediaType', 'media_type', 'type']) || 'movie').toLowerCase();
     var sNum = Number(__pickArg(info, ['season', 'seasonNumber', 'season_number'])) || 1;
     var eNum = Number(__pickArg(info, ['episode', 'episodeNumber', 'episode_number'])) || 1;
+    __PARTIAL = [];
     try {
         return await __withDeadline(__baseGetStreams(tmdbId, type, sNum, eNum, info), __DEADLINE_MS);
-    } catch (_) {
-        return [];
-    }
+    } catch (_) { return __PARTIAL.slice(); }
 };
-
 if (typeof module !== 'undefined' && module.exports) module.exports = { getStreams: getStreams };
 if (typeof globalThis !== 'undefined') globalThis.getStreams = getStreams;

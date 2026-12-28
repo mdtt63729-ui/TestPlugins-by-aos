@@ -272,7 +272,7 @@ async function getStreams(tmdbId, mediaType, season, episode, extraArgs) {
             seen[key] = true;
             var type = /\.m3u8(\?|$)/i.test(url) ? 'm3u8' : 'mp4';
             var epTag = 'S' + String(sNum).padStart(2, '0') + 'E' + String(eNum).padStart(2, '0');
-            streams.push({
+            var __st = {
                 name: 'FlixFox | Server • [MULTI] (' + quality + ')',
                 title: isSeries
                     ? meta.title + ' ' + epTag + ' [MULTI] - FlixFox [' + quality + ']'
@@ -283,7 +283,9 @@ async function getStreams(tmdbId, mediaType, season, episode, extraArgs) {
                 provider: 'flixfox',
                 language: 'multi',
                 headers: { 'User-Agent': LINK_UA }
-            });
+            };
+            streams.push(__st);
+            __pushPartial(__st);
             var subs = Array.isArray(video.subtitles) ? video.subtitles : [];
             for (var si = 0; si < subs.length; si++) {
                 var su = String((subs[si] && subs[si].url) || '');
@@ -299,17 +301,14 @@ async function getStreams(tmdbId, mediaType, season, episode, extraArgs) {
     }
 }
 
-if (typeof globalThis !== 'undefined') globalThis.getStreams = getStreams;
-
-/* ===== Nuvio entry wrapper: dual contract + hard deadline (added) ===== */
+var __PARTIAL = [];
 var __DEADLINE_MS = 20000;
-
+function __pushPartial(st) { if (st && st.url && __PARTIAL.indexOf(st) < 0) __PARTIAL.push(st); }
 function __normalizeCallArgs(a, b, c, d, e) {
     var callArgs = (typeof globalThis !== 'undefined' && globalThis.__CALL_ARGS__) || {};
     var info = {};
-    if (a && typeof a === 'object') {
-        Object.assign(info, callArgs, a);
-    } else {
+    if (a && typeof a === 'object') Object.assign(info, callArgs, a);
+    else {
         Object.assign(info, callArgs);
         if (a !== undefined && a !== null && a !== '') info.tmdbId = a;
         if (b) info.mediaType = b;
@@ -319,31 +318,25 @@ function __normalizeCallArgs(a, b, c, d, e) {
     }
     return info;
 }
-
 function __pickArg(obj, keys) {
-    for (var i = 0; i < keys.length; i++) {
-        var v = obj[keys[i]];
-        if (v !== undefined && v !== null && v !== '') return v;
-    }
+    for (var i = 0; i < keys.length; i++) { var v = obj[keys[i]]; if (v !== undefined && v !== null && v !== '') return v; }
     return '';
 }
-
 function __withDeadline(promise, ms) {
     return new Promise(function(resolve) {
         var done = false;
-        var timer = setTimeout(function() {
-            if (!done) { done = true; resolve([]); }
-        }, ms);
+        var timer = setTimeout(function() { if (!done) { done = true; resolve(__PARTIAL.slice()); } }, ms);
         Promise.resolve(promise).then(function(v) {
-            if (!done) { done = true; clearTimeout(timer); resolve(v || []); }
-        }, function() {
-            if (!done) { done = true; clearTimeout(timer); resolve([]); }
-        });
+            if (!done) {
+                done = true; clearTimeout(timer);
+                var arr = Array.isArray(v) ? v.slice() : [];
+                __PARTIAL.forEach(function(x) { if (arr.indexOf(x) < 0) arr.push(x); });
+                resolve(arr);
+            }
+        }, function() { if (!done) { done = true; clearTimeout(timer); resolve(__PARTIAL.slice()); } });
     });
 }
-
 var __baseGetStreams = getStreams;
-
 getStreams = async function(mediaInfo, mediaType, season, episode, extraArgs) {
     var info = __normalizeCallArgs(mediaInfo, mediaType, season, episode, extraArgs);
     var tmdbId = String(__pickArg(info, ['tmdbId', 'tmdb_id', 'tmdbID', 'id']) || '').trim();
@@ -351,12 +344,10 @@ getStreams = async function(mediaInfo, mediaType, season, episode, extraArgs) {
     var type = String(__pickArg(info, ['mediaType', 'media_type', 'type']) || 'movie').toLowerCase();
     var sNum = Number(__pickArg(info, ['season', 'seasonNumber', 'season_number'])) || 1;
     var eNum = Number(__pickArg(info, ['episode', 'episodeNumber', 'episode_number'])) || 1;
+    __PARTIAL = [];
     try {
         return await __withDeadline(__baseGetStreams(tmdbId, type, sNum, eNum, info), __DEADLINE_MS);
-    } catch (_) {
-        return [];
-    }
+    } catch (_) { return __PARTIAL.slice(); }
 };
-
 if (typeof module !== 'undefined' && module.exports) module.exports = { getStreams: getStreams };
 if (typeof globalThis !== 'undefined') globalThis.getStreams = getStreams;
